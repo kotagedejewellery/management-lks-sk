@@ -247,10 +247,33 @@ body.is-booting .page-progress { inset: 0; }
 .period-close-action { border: 1px solid transparent; background: transparent; color: var(--danger, #9c4e47); }
 .period-close-action:hover:not(:disabled) { border-color: rgba(156, 78, 71, .45); background: var(--danger-pale, #f8e9e7); }
 .period-activity-summary { padding-top: 28px; }
-.period-activity-summary ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-dark, #c5d0c8); }
-.period-activity-summary li { display: grid; gap: 4px; padding: 15px 0; border-bottom: 1px solid var(--line, #d9ddd5); }
-.period-activity-summary li strong { color: var(--ink, #203329); font-size: 13px; }
-.period-activity-summary li span { color: var(--ink-soft, #53645a); font-size: 12px; }
+.period-activity-summary > ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-dark, #c5d0c8); }
+.period-activity-row { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.3fr) minmax(200px, 1.3fr) minmax(160px, auto); gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line, #d9ddd5); }
+.period-activity-name, .period-activity-rule, .period-activity-actions { min-width: 0; }
+.period-activity-name strong, .period-activity-rule > strong { display: block; color: var(--ink, #203329); font-size: 13px; }
+.period-activity-name small { display: block; margin-top: 4px; color: var(--ink-soft, #53645a); }
+.period-activity-rule dl { display: grid; gap: 4px; margin: 8px 0 0; font-size: 12px; }
+.period-activity-rule dl > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+.period-activity-rule dt { color: var(--ink-soft, #53645a); }
+.period-activity-rule dd { margin: 0; overflow-wrap: anywhere; }
+.period-activity-rule dd small { display: block; color: var(--ink-soft, #53645a); }
+.period-activity-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.period-activity-actions .organization-row-action { justify-content: center; margin: 0; border-radius: 8px; text-align: center; }
+.period-activity-history { grid-column: 1 / -1; min-width: 0; }
+.period-activity-history:empty { display: none; }
+.period-activity-history section { margin-top: 12px; }
+.period-activity-history ul { margin: 6px 0; padding-left: 20px; }
+@media (max-width: 1200px) {
+  .period-activity-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .period-activity-name, .period-activity-actions, .period-activity-history { grid-column: 1 / -1; }
+  .period-activity-actions { flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+  .period-activity-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .period-activity-name, .period-activity-actions, .period-activity-history { grid-column: auto; }
+  .period-activity-actions { flex-direction: column; }
+  .period-activity-actions .organization-row-action { min-height: 44px; }
+}
 .activity-record-table .admin-record-head, .activity-record-table .admin-record-row { grid-template-columns: minmax(220px, 1fr) minmax(170px, .7fr) minmax(92px, .35fr) minmax(120px, .4fr) auto; }
 .calendar-record-table .admin-record-head, .calendar-record-table .admin-record-row { grid-template-columns: minmax(160px, .7fr) minmax(220px, 1.3fr) minmax(130px, .6fr) auto; }
 .calendar-year-control { display: grid; gap: 6px; min-width: 110px; color: var(--ink-soft, #53645a); font-size: 12px; font-weight: 700; }

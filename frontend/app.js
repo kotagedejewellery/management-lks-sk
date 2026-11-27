@@ -2484,6 +2484,20 @@ function activityAudience(activity) {
   return `${genders} · ${levels}`;
 }
 
+function periodCategoryRules(activity, magang) {
+  const prefix = magang ? 'magang_' : '';
+  const target = activity[`${prefix}target_count`] ?? activity.target_count;
+  const minimum = activity[`${prefix}minimum_target_count`] ?? activity.minimum_target_count ?? target;
+  const weekly = activity[`${prefix}max_per_week`];
+  const schedule = activityScheduleLabel({ allowed_weekdays: activity[`${prefix}allowed_weekdays`] });
+  const genders = ruleList(activity[`${prefix}applicable_genders_list`] ?? activity[`${prefix}applicable_genders`], ['ikhwan', 'akhwat']).map((item) => item === 'ikhwan' ? 'Ikhwan' : 'Akhwat').join(', ') || 'Tidak ada';
+  const levels = ruleList(activity[`${prefix}applicable_levels_list`] ?? activity[`${prefix}applicable_levels`], ['leader', 'staff']).map((item) => item === 'leader' ? 'Leader' : 'Staff').join(', ') || 'Tidak ada';
+  const active = magang ? activity.magang_is_active : activity.regular_is_active;
+  const fallbackNote = magang && activity.magang_minimum_target_count == null ? `<small>Minimum memakai aturan Reguler.${Number(minimum) > Number(target) ? ' Minimum tuntas dibatasi target maksimum.' : ''}</small>` : '';
+  const targetLabel = Number(minimum) > Number(target) ? `Maksimum ${escapeHtml(target)} kali; minimum acuan ${escapeHtml(minimum)} kali` : `${escapeHtml(minimum)}–${escapeHtml(target)} kali`;
+  return `<div class="period-activity-rule"><strong>${magang ? 'Magang' : 'Reguler'}</strong><dl><div><dt>Status</dt><dd>${active ? 'Aktif' : 'Tidak aktif'}</dd></div><div><dt>Target</dt><dd>${targetLabel}${fallbackNote}</dd></div><div><dt>Batas pekan</dt><dd>${weekly == null ? 'Tidak dibatasi' : `${escapeHtml(weekly)} kali`}</dd></div><div><dt>Jadwal</dt><dd>${escapeHtml(schedule)}</dd></div><div><dt>Sasaran</dt><dd>${escapeHtml(genders)} · ${escapeHtml(levels)}</dd></div><div><dt>Dispensasi</dt><dd>${activity[`${prefix}menstruation_exempt`] ? 'Berlaku' : 'Tidak berlaku'}</dd></div></dl></div>`;
+}
+
 function isPeriodActivityActive(activity) {
   return Boolean(activity.is_active || activity.magang_is_active);
 }
@@ -2697,7 +2711,7 @@ function renderAdminView(name) {
     const missingSignatories = ['general_manager', 'kabid_pengembangan_spiritual'].filter((role) => !(documentSignatoriesData ?? []).some((signatory) => signatory.role === role && signatory.name));
     const leaderlessTeams = teams.filter((team) => team.is_active && Number(team.active_santri_profiles_count) > 0 && !team.leader_user_id);
     const participantRows = participantData.participants.map((participant) => `<div class="admin-record-row participant-record-row" role="row"><span role="cell"><strong>${escapeHtml(participant.name)}</strong><small>Mulai ${escapeHtml(formatDate(participant.participation_start_date, true))}</small></span><span role="cell">${escapeHtml(participant.team ?? 'Tanpa tim')}<small>${escapeHtml(participant.department ?? 'Tanpa departemen')}</small></span><span role="cell">${participant.checklists_count ? `${participant.checklists_count} checklist tercatat` : 'Belum ada checklist'}</span><span role="cell">${participant.checklists_count ? '<small>Riwayat tercatat</small>' : `<button class="text-button organization-row-action organization-archive-action" type="button" data-remove-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}" data-participant-name="${escapeHtml(participant.name)}">Keluarkan</button>`}</span></div>`).join('');
-    const activityRows = activities.map((activity) => `<li><strong>${escapeHtml(activity.activity_name_snapshot)}</strong><span>Target Reguler ${escapeHtml(activity.target_count)} kali · Target Magang ${escapeHtml(activity.magang_target_count ?? activity.target_count)} kali · ${periodActivityStatusLabel(activity)}</span></li>`).join('');
+    const activityRows = activities.map((activity) => `<li class="period-activity-row"><div class="period-activity-name"><strong>${escapeHtml(activity.activity_name_snapshot)}</strong><small>${escapeHtml(activity.activity_code_snapshot ?? '')}</small></div>${periodCategoryRules(activity, false)}${periodCategoryRules(activity, true)}<div class="period-activity-actions">${period.status === 'active' ? `<button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="regular">Edit aturan Reguler</button><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="magang">Edit aturan Magang</button>` : ''}<button class="text-button organization-row-action" type="button" data-rule-history="${escapeHtml(activity.id)}" data-period-id="${escapeHtml(period.id)}" aria-label="Riwayat perubahan ${escapeHtml(activity.activity_name_snapshot)}" aria-expanded="false" aria-controls="period-rule-history-${escapeHtml(activity.id)}">Riwayat perubahan</button></div><div class="period-activity-history" id="period-rule-history-${escapeHtml(activity.id)}" data-rule-history-result aria-live="polite"></div></li>`).join('');
     const holidayRows = holidays.map((holiday) => `<div class="admin-record-row period-holiday-record-row" role="row"><span role="cell"><strong>${escapeHtml(formatDate(holiday.holiday_date, true))}</strong></span><span role="cell">${escapeHtml(holiday.name)}</span><span role="cell">${holiday.type === 'collective_leave' ? 'Cuti bersama' : 'Tanggal merah'}<small>Checklist opsional · tidak dinilai</small></span><span role="cell">${period.status === 'draft' ? `<button class="text-button organization-row-action" type="button" data-delete-period-holiday="${escapeHtml(holiday.id)}" data-period-id="${escapeHtml(period.id)}" data-holiday-name="${escapeHtml(holiday.name)}">Hapus</button>` : '<small>Terkunci</small>'}</span></div>`).join('');
     const recordingAction = period.recording_enabled
       ? `<button class="period-recording-action" type="button" data-update-period-recording="${escapeHtml(period.id)}" data-recording-enabled="false">Jeda pencatatan</button>`
@@ -2712,7 +2726,7 @@ function renderAdminView(name) {
       ? `<p class="admin-context-note"><strong>${missingMasterActivities.length} aktivitas master aktif belum dimasukkan:</strong> ${missingMasterActivities.map((activity) => escapeHtml(activity.name)).join(', ')}. <button class="text-button" type="button" data-sync-period-activities="${escapeHtml(period.id)}" data-missing-activity-count="${missingMasterActivities.length}">Tambahkan semuanya</button></p>`
       : '';
     const legacyMagangActivities = period.status !== 'closed' ? activities.filter((activity) => !ruleList(activity.magang_applicable_levels_list ?? activity.magang_applicable_levels, ['leader', 'staff']).includes('staff')) : [];
-    const legacyMagangWarning = legacyMagangActivities.length ? `<p class="admin-context-note"><strong>Aturan Magang lama perlu ditinjau:</strong> ${legacyMagangActivities.map((activity) => escapeHtml(activity.activity_name_snapshot)).join(', ')} belum mencakup Staff. Snapshot ${period.status === 'draft' ? 'draft ini tidak diubah otomatis; simpan pengaturan aktivitas untuk menerapkan aturan Magang terbaru.' : 'aktif ini tidak diubah otomatis; terapkan aturan Magang terbaru pada periode berikutnya.'}</p>` : '';
+    const legacyMagangWarning = legacyMagangActivities.length ? `<p class="admin-context-note"><strong>Aturan Magang lama perlu ditinjau:</strong> ${legacyMagangActivities.map((activity) => escapeHtml(activity.activity_name_snapshot)).join(', ')} belum mencakup Staff. ${period.status === 'draft' ? 'Gunakan Kelola aktivitas untuk meninjau aturan pada draft ini.' : 'Gunakan Edit aturan Magang untuk meninjau dan mengoreksi aturan periode aktif ini bila diperlukan.'}</p>` : '';
     const participantSection = period.status === 'active'
       ? `<section class="admin-record-section period-participant-section" aria-labelledby="participant-list-title"><div class="organization-section-head"><div><h3 id="participant-list-title">Peserta periode</h3><p>${hasParticipantFilters ? `${participantMeta.total} peserta ditemukan pada ${escapeHtml(period.name)}.` : `${participantMeta.total} peserta terdaftar pada ${escapeHtml(period.name)}.`}</p></div><button class="primary-button" type="button" data-open-admin-modal="participant" data-period-id="${escapeHtml(period.id)}">Tambah peserta</button></div><p class="admin-context-note">Peserta baru dapat mencatat sejak dimasukkan. Peserta tanpa checklist masih dapat dikeluarkan.</p><form class="admin-list-search participant-filter-form" data-admin-list-search="participants"><label class="sr-only" for="participant-search">Cari peserta periode</label><input id="participant-search" name="search" value="${escapeHtml(participantFilters.search)}" placeholder="Cari nama, tim, atau departemen" autocomplete="off"><label><span class="sr-only">Departemen</span><select name="department_id" data-participant-filter="department"><option value="">Semua departemen</option>${departmentOptions.map((department) => `<option value="${escapeHtml(department.id)}"${department.id === participantFilters.departmentId ? ' selected' : ''}>${escapeHtml(department.name)}</option>`).join('')}</select></label><label><span class="sr-only">Tim</span><select name="team_id" data-participant-filter="team"${participantFilters.departmentId ? '' : ' disabled'}>${participantFilters.departmentId ? `<option value="">Semua tim</option>${participantTeams.map((team) => `<option value="${escapeHtml(team.id)}"${team.id === participantFilters.teamId ? ' selected' : ''}>${escapeHtml(team.name)}</option>`).join('')}` : '<option value="">Pilih departemen terlebih dahulu</option>'}</select></label><label><span class="sr-only">Status checklist</span><select name="checklist_status" data-participant-filter="checklist-status"><option value="">Semua checklist</option><option value="none"${participantFilters.checklistStatus === 'none' ? ' selected' : ''}>Belum ada checklist</option><option value="recorded"${participantFilters.checklistStatus === 'recorded' ? ' selected' : ''}>Sudah memiliki checklist</option></select></label><label><span class="sr-only">Jenis LKS</span><select name="category" data-participant-filter="category"><option value="">Semua jenis LKS</option><option value="regular"${participantFilters.category === 'regular' ? ' selected' : ''}>Reguler</option><option value="magang"${participantFilters.category === 'magang' ? ' selected' : ''}>Magang</option></select></label>${hasParticipantFilters ? '<button class="text-button" type="button" data-reset-participant-filters>Reset filter</button>' : ''}</form>${participantData.participants.length ? `<div class="admin-record-table participant-record-table" role="table" aria-label="Peserta ${escapeHtml(period.name)}"><div class="admin-record-head" role="row"><span role="columnheader">Santri Karya</span><span role="columnheader">Penempatan</span><span role="columnheader">Checklist</span><span role="columnheader">Aksi</span></div>${participantRows}</div>${paginationControls(participantMeta, 'participants')}` : `<p class="admin-empty">${hasParticipantFilters ? 'Tidak ada peserta yang sesuai dengan filter. Ubah atau reset filter untuk melihat data lain.' : 'Belum ada peserta pada periode ini.'}</p>`}</section>`
       : '';
@@ -2728,19 +2742,6 @@ function renderAdminView(name) {
     if (period.status === 'draft') {
       panel.querySelector('.period-overview')?.insertAdjacentHTML('afterend', `<section class="period-readiness" aria-labelledby="period-readiness-title"><div><h3 id="period-readiness-title">Kesiapan aktivasi</h3><p>Selesaikan yang wajib sebelum periode dikunci aktif.</p></div><ul><li class="${missingSignatories.length ? 'is-blocked' : 'is-ready'}"><strong>Identitas pejabat</strong><span>${missingSignatories.length ? `${missingSignatories.length} pejabat belum lengkap` : 'General Manager dan Kabid siap'}</span>${missingSignatories.length ? '<button class="text-button" type="button" data-go="documents">Kelola dokumen</button>' : ''}</li><li class="${missingMasterActivities.length ? 'is-warning' : activities.filter((activity) => activity.is_active).length ? 'is-ready' : 'is-blocked'}"><strong>Aktivitas periode</strong><span>${missingMasterActivities.length ? `${activities.filter((activity) => activity.is_active).length} digunakan · ${missingMasterActivities.length} belum disalin` : activities.filter((activity) => activity.is_active).length ? `${activities.filter((activity) => activity.is_active).length} aktivitas aktif` : 'Belum ada aktivitas aktif'}</span>${missingMasterActivities.length ? `<button class="text-button" type="button" data-sync-period-activities="${escapeHtml(period.id)}" data-missing-activity-count="${missingMasterActivities.length}">Tambahkan semuanya</button>` : ''}</li><li class="${leaderlessTeams.length ? 'is-warning' : 'is-ready'}"><strong>Leader tim</strong><span>${leaderlessTeams.length ? `${leaderlessTeams.length} tim aktif belum memiliki Leader` : 'Seluruh tim aktif siap'}</span>${leaderlessTeams.length ? '<button class="text-button" type="button" data-go="organization">Kelola tim</button>' : ''}</li></ul></section>`);
     }
-    document.querySelectorAll('.period-activity-summary li span').forEach((summary, index) => {
-      const activity = activities[index];
-      summary.textContent = `${activityRuleLabel(activity)} · ${activityAudience(activity)} · ${periodActivityStatusLabel(activity)}`;
-      if (period.status !== 'draft') {
-        const dispensation = document.createElement('small');
-        dispensation.textContent = `Dispensasi menstruasi: Reguler ${activity.menstruation_exempt ? 'berlaku' : 'tidak berlaku'} · Magang ${activity.magang_menstruation_exempt ? 'berlaku' : 'tidak berlaku'}`;
-        summary.after(dispensation);
-      }
-      summary.closest('li').insertAdjacentHTML('beforeend', `<div class="organization-row-actions"><button class="text-button organization-row-action" type="button" data-rule-history="${escapeHtml(activity.id)}" data-period-id="${escapeHtml(period.id)}">Riwayat perubahan aturan</button></div><div data-rule-history-result aria-live="polite"></div>`);
-      if (period.status === 'active') {
-        summary.closest('li').insertAdjacentHTML('beforeend', `<div class="organization-row-actions"><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="regular">Edit aturan Reguler</button><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="magang">Edit aturan Magang</button></div>`);
-      }
-    });
     return;
   }
   if (name === 'periods') {
@@ -3493,13 +3494,16 @@ function openActivePeriodRule(activityId, category) {
   const magang = category === 'magang';
   const prefix = magang ? 'magang_' : '';
   const target = activity[`${prefix}target_count`] ?? activity.target_count;
-  const minimum = activity[`${prefix}minimum_target_count`] ?? target;
+  const minimum = activity[`${prefix}minimum_target_count`] ?? activity.minimum_target_count ?? target;
   const audience = magang
     ? magangAudiencePicker(activity.magang_applicable_genders_list ?? activity.magang_applicable_genders, 'applicable_genders')
     : audiencePicker(activity.applicable_genders_list ?? activity.applicable_genders, activity.applicable_levels_list ?? activity.applicable_levels);
   adminFormDialogContent.innerHTML = `<form class="admin-modal-form" data-admin-form="active-period-rule" data-period-id="${escapeHtml(period.id)}" data-activity-id="${escapeHtml(activity.id)}" data-rule-category="${escapeHtml(category)}"><div class="admin-modal-heading"><div><h2 id="admin-form-dialog-title">Edit aturan ${magang ? 'Magang' : 'Reguler'}</h2><p>${escapeHtml(activity.activity_name_snapshot)} · ${escapeHtml(period.name)}. Perubahan berlaku untuk periode ini.</p></div><button class="text-button" type="button" data-close-admin-modal>Tutup</button></div><div class="admin-modal-fields"><div class="admin-modal-inline-fields"><label>Target maksimum<input type="number" name="target_count" min="1" value="${escapeHtml(target)}" required></label><label>Target minimal tuntas<input type="number" name="minimum_target_count" min="1" value="${escapeHtml(minimum)}" required></label></div><label>Maksimal per pekan<input type="number" name="max_per_week" min="1" value="${escapeHtml(activity[`${prefix}max_per_week`] ?? '')}"><small>Kosongkan bila tidak ada batas mingguan.</small></label>${weekdayPicker(activity[`${prefix}allowed_weekdays`])}${audience}<label class="admin-modal-checkbox"><input type="checkbox" name="is_active"${activity[magang ? 'magang_is_active' : 'is_active'] ? ' checked' : ''}> Aktivitas berlaku</label><label class="admin-modal-checkbox"><input type="checkbox" name="menstruation_exempt"${activity[`${prefix}menstruation_exempt`] ? ' checked' : ''}> Berlaku dispensasi menstruasi untuk Akhwat</label><label>Alasan perubahan<textarea name="reason" maxlength="1000" required></textarea></label></div><div class="admin-modal-actions"><button class="text-button" type="button" data-close-admin-modal>Batal</button><button class="primary-button" type="submit">Simpan perubahan</button></div></form>`;
   adminFormDialog.classList.remove('is-period-config', 'is-activity-rules', 'is-activity-rule-focus', 'is-checklist-correction');
   adminFormDialogContent.querySelector('[data-admin-form]').dataset.ruleVersion = activity[magang ? 'magang_rule_version' : 'regular_rule_version'];
+  if (magang && activity.magang_minimum_target_count == null) {
+    adminFormDialogContent.querySelector('[name="minimum_target_count"]')?.insertAdjacentHTML('afterend', `<small>Minimum Magang belum diatur; nilai ini memakai aturan Reguler.${Number(minimum) > Number(target) ? ' Sesuaikan agar tidak melebihi target maksimum sebelum menyimpan.' : ''}</small>`);
+  }
   adminFormDialog.dataset.returnView = 'period-detail';
   adminFormDialog.showModal();
   markAdminFormPristine();
@@ -3507,11 +3511,18 @@ function openActivePeriodRule(activityId, category) {
 }
 
 document.addEventListener('click', async (event) => {
-  const historyButton = event.target.closest('[data-rule-history]');
+  const retryHistory = event.target.closest('[data-rule-history-retry]');
+  const historyButton = retryHistory ? retryHistory.closest('.period-activity-row')?.querySelector('[data-rule-history]') : event.target.closest('[data-rule-history]');
   if (historyButton) {
     const result = historyButton.closest('li')?.querySelector('[data-rule-history-result]');
     if (!result) return;
-    if (result.innerHTML) { result.innerHTML = ''; return; }
+    if (!retryHistory && historyButton.getAttribute('aria-expanded') === 'true') {
+      result.innerHTML = '';
+      historyButton.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    historyButton.setAttribute('aria-expanded', 'true');
+    result.textContent = 'Memuat riwayat perubahan…';
     setButtonBusy(historyButton, true, 'Memuat…');
     try {
       const response = await fetch(`${apiBase}/admin/periods/${encodeURIComponent(historyButton.dataset.periodId)}/activities/${encodeURIComponent(historyButton.dataset.ruleHistory)}/rule-history`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -3526,7 +3537,9 @@ document.addEventListener('click', async (event) => {
         const time = entry.created_at ? new Date(entry.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Waktu tidak tersedia';
         return `<section><strong>${escapeHtml(category)} · ${escapeHtml(entry.actor)} · ${escapeHtml(time)}</strong><p>Alasan: ${escapeHtml(entry.reason ?? '—')}</p><ul>${changes || '<li>Tidak ada perubahan nilai.</li>'}</ul></section>`;
       }).join('')}` : '<p class="admin-form-note">Belum ada koreksi aturan yang tercatat.</p>';
-    } catch (error) { result.textContent = error.message || 'Riwayat belum dapat dimuat. Coba lagi.'; } finally { setButtonBusy(historyButton, false); }
+    } catch (error) {
+      result.innerHTML = `<p>${escapeHtml(error.message || 'Riwayat belum dapat dimuat.')}</p><button class="text-button organization-row-action" type="button" data-rule-history-retry>Coba lagi</button>`;
+    } finally { setButtonBusy(historyButton, false); }
     return;
   }
   const periodRule = event.target.closest('[data-edit-period-rule]');

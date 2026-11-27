@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "frontend/app.js": {
-    "mtime": 1795742521.9718194,
-    "seen": 1795742571.7128942,
-    "ast_hash": "bf6570daec16c976a6095a11dbc6283d",
+    "mtime": 1795745234.55102,
+    "seen": 1795745354.9621327,
+    "ast_hash": "1b4eebfc5f8f9e8def9e593dabfb3b6e",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/frontend-index-html.md": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Lks/LksCoreTest.php": {
-    "mtime": 1795742511.6246076,
-    "seen": 1795742571.7128563,
-    "ast_hash": "da0249efb4e609c9b7ad913618bdd32b",
+    "mtime": 1795742577.5612936,
+    "seen": 1795742604.3348608,
+    "ast_hash": "30af402a87978cb991130ca11f727219",
     "semantic_hash": ""
   },
   "docs/Email Reset Password.md": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1795742521.9723482,
-    "seen": 1795742571.7129092,
-    "ast_hash": "72400ae8530c38f614847e20ac23b67a",
+    "mtime": 1795745253.1391406,
+    "seen": 1795745354.9621482,
+    "ast_hash": "d75e07febfc7ab054f887d2fc9885e6c",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_10_16_000001_add_recording_enabled_to_lks_periods_table.php": {
