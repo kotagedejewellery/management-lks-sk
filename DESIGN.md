@@ -12,6 +12,8 @@ For an active Santri Karya account, Admin can choose **Atur ulang password** dir
 
 When an activity is being saved, its quick and detailed checklist controls share one pending state for that activity and date, including after a dashboard rerender. Both controls become unavailable and state **Menyimpan…** until the server response supplies the final completion state. A newer date selection always wins over a pending save response; validation feedback states the specific rule that blocked recording and remains beside the affected activity. A disabled activity also states its reason directly below its rule, rather than relying on its disabled state alone.
 
+Admin correcting an active-period rule sees a clear reload instruction if another Admin has changed that category in the meantime. Schedule and weekly-limit conflicts identify the affected participant and date or week so the Admin can investigate without changing existing checklists. The confirmation explains how excluded participants' records remain stored but stop appearing in scoring and correction, and each period activity exposes the latest 20 audited corrections to Admin.
+
 The sidebar mark is followed by **LKS** and the supporting label **Lembar Kendali Spiritual** on desktop. The compact mobile lockup remains only the mark and LKS. The personal recording navigation is named **Aktivitas Ibadah Saya**; established terms such as LKS period, LKS history, and report scope remain unchanged.
 
 Dashboard Admin keeps programme health readable before comparison. A single **Jenis LKS** selector scopes the summary, department bars, and follow-up link together: Semua jenis LKS, Reguler, or Magang.
@@ -47,6 +49,10 @@ PDF actions use a labelled preview step before download. On desktop, the preview
 The individual LKS PDF header keeps the full Yayasan Riyadhul Jannah Indonesia logo on the left and the full Kotagede Jewellery logo on the right. The centered title uses two balanced lines—**Lembar Kendali Spiritual** and **Santri Karya PT. Kotagede Jewellery Group**—followed by **Yayasan Riyadhul Jannah Indonesia** on one smaller line. The period remains in the identity block so the compact header does not push the document past one A4 page. Closed-period documents repeat the same verification QR above each of the first two officials' names; both codes resolve to the single immutable document-verification record.
 
 An active period has an explicit recording state: **Dibuka** or **Dijeda**. Admins control it from the period detail alongside, but distinct from, the irreversible **Tutup periode** action; the period list repeats that substatus. When recording is paused or the date range has ended, Santri retain a read-only view of their records with a direct explanatory message on every unavailable checklist item; checklist and bulk actions are unavailable.
+
+The activity list on active and closed period detail states the saved menstruation-dispensation rule separately for Reguler and Magang, so Admin can inspect the rules used for that period without mistaking the current master defaults for period configuration.
+
+For an active period, each activity offers separate Reguler and Magang rule edits. The form requires an audit reason and a concise confirmation that existing records stay saved and temporary results may change. A schedule or weekly-limit conflict is shown beside the form without saving the change; closed periods remain read-only.
 
 When a participant joins an active period after its start, the date control and bulk checklist begin at their participation date. A concise note states that their target is calculated from that date, without adding a separate configuration step.
 

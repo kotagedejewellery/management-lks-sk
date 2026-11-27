@@ -109,6 +109,10 @@ Route::middleware(['auth', 'active-user'])->group(function () {
                 ->name('periods.activities.sync');
             Route::patch('periods/{period}/activities', [PeriodConfigurationController::class, 'updatePeriodActivities'])
                 ->name('periods.activities.update');
+            Route::get('periods/{period}/activities/{activity}/rule-history', [PeriodConfigurationController::class, 'activityRuleHistory'])
+                ->name('periods.activities.rules.history');
+            Route::patch('periods/{period}/activities/{activity}/rules/{category}', [PeriodConfigurationController::class, 'correctActiveActivityRule'])
+                ->where('category', 'regular|magang')->name('periods.activities.rules.correct');
         });
     });
 });

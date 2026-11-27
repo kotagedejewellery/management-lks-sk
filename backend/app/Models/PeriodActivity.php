@@ -11,7 +11,25 @@ class PeriodActivity extends Model
 {
     use HasUuids;
 
-    protected $appends = ['applicable_genders_list', 'applicable_levels_list', 'magang_applicable_genders_list', 'magang_applicable_levels_list'];
+    protected $appends = ['applicable_genders_list', 'applicable_levels_list', 'magang_applicable_genders_list', 'magang_applicable_levels_list', 'regular_rule_version', 'magang_rule_version'];
+
+    public function ruleVersion(bool $magang): string
+    {
+        $prefix = $magang ? 'magang_' : '';
+        $keys = array_map(fn ($key) => $prefix.$key, ['target_count', 'minimum_target_count', 'max_per_week', 'allowed_weekdays', 'applicable_genders', 'applicable_levels', 'menstruation_exempt', 'is_active']);
+
+        return hash('sha256', json_encode($this->only($keys), JSON_THROW_ON_ERROR));
+    }
+
+    public function getRegularRuleVersionAttribute(): string
+    {
+        return $this->ruleVersion(false);
+    }
+
+    public function getMagangRuleVersionAttribute(): string
+    {
+        return $this->ruleVersion(true);
+    }
 
     protected $fillable = [
         'period_id', 'activity_id', 'activity_code_snapshot', 'activity_name_snapshot',

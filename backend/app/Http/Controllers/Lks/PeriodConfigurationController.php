@@ -9,6 +9,8 @@ use App\Models\LksActivity;
 use App\Models\LksPeriod;
 use App\Models\PeriodActivity;
 use App\Models\PeriodHolidaySnapshot;
+use App\Models\PeriodMenstruationDispensation;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -678,6 +680,107 @@ class PeriodConfigurationController extends Controller
         ]);
 
         return response()->json(['data' => $period->fresh()->load('periodActivities')]);
+    }
+
+    public function activityRuleHistory(Request $request, LksPeriod $period, PeriodActivity $activity): JsonResponse
+    {
+        $this->ensureAdmin($request);
+        abort_unless($activity->period_id === $period->getKey(), 404);
+        $history = AuditLog::query()->with('actor:id,name')
+            ->where('event', 'period.activity_rule_corrected')
+            ->where('auditable_type', $activity->getMorphClass())
+            ->where('auditable_id', $activity->getKey())
+            ->latest('created_at')->limit(20)->get()
+            ->map(fn (AuditLog $entry) => [
+                'actor' => $entry->actor?->name ?? 'Admin', 'created_at' => $entry->created_at?->toIso8601String(),
+                'reason' => $entry->reason, 'before' => $entry->before_data, 'after' => $entry->after_data,
+            ]);
+
+        return response()->json(['data' => $history]);
+    }
+
+    public function correctActiveActivityRule(Request $request, LksPeriod $period, PeriodActivity $activity, string $category): JsonResponse
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'rule_version' => ['required', 'string', 'size:64'],
+            'target_count' => ['required', 'integer', 'min:1'],
+            'minimum_target_count' => ['required', 'integer', 'min:1', 'lte:target_count'],
+            'max_per_week' => ['nullable', 'integer', 'min:1'],
+            'allowed_weekdays' => ['present', 'array'],
+            'allowed_weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'applicable_genders' => ['required', 'array', 'min:1'],
+            'applicable_genders.*' => ['in:ikhwan,akhwat', 'distinct'],
+            'applicable_levels' => [$category === 'regular' ? 'required' : 'nullable', 'array', 'min:1'],
+            'applicable_levels.*' => ['in:leader,staff', 'distinct'],
+            'is_active' => ['required', 'boolean'],
+            'menstruation_exempt' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $updated = DB::transaction(function () use ($request, $period, $activity, $category, $data): PeriodActivity {
+            $period = LksPeriod::query()->lockForUpdate()->findOrFail($period->getKey());
+            if ($period->status !== 'active') {
+                throw ValidationException::withMessages(['period' => 'Koreksi hanya tersedia untuk periode aktif.']);
+            }
+            $participants = $period->participants()->orderBy('id')->lockForUpdate()->with('menstruationDispensations')->get();
+            $activity = PeriodActivity::query()->lockForUpdate()->findOrFail($activity->getKey());
+            abort_unless($activity->period_id === $period->getKey(), 404);
+            $magang = $category === 'magang';
+            $prefix = $magang ? 'magang_' : '';
+            if (! hash_equals($activity->ruleVersion($magang), $data['rule_version'])) {
+                throw ValidationException::withMessages(['rule_version' => 'Aturan telah diubah Admin lain. Tutup formulir, muat ulang data, lalu coba kembali.']);
+            }
+            $before = $activity->only([$prefix.'target_count', $prefix.'minimum_target_count', $prefix.'max_per_week', $prefix.'allowed_weekdays', $prefix.'applicable_genders', $prefix.'applicable_levels', $prefix.'menstruation_exempt', $magang ? 'magang_is_active' : 'is_active']);
+            $oldDays = $magang ? $activity->magangAllowedWeekdays() : $activity->allowedWeekdays();
+            $newDays = array_map('intval', $data['allowed_weekdays']);
+            sort($oldDays);
+            sort($newDays);
+            $oldLimit = $magang ? $activity->magang_max_per_week : $activity->max_per_week;
+            $newLimit = $data['max_per_week'] ?? null;
+            $checkWeekly = $newLimit !== null && ((string) $oldLimit !== (string) $newLimit || ($activity->{$prefix.'menstruation_exempt'} && ! $data['menstruation_exempt']));
+            if ($oldDays !== $newDays || $checkWeekly) {
+                $holidayDates = $period->holidaySnapshots()->pluck('holiday_date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all();
+                foreach ($participants as $participant) {
+                    if (($participant->category_snapshot === 'magang') !== $magang) continue;
+                    $dispensationDates = $data['menstruation_exempt'] ? PeriodMenstruationDispensation::datesFor($participant) : [];
+                    $weekly = [];
+                    foreach ($activity->checklists()->where('period_participant_id', $participant->getKey())->where('is_completed', true)->get() as $checklist) {
+                        $date = $checklist->checklist_date;
+                        if ($oldDays !== $newDays && $newDays !== [] && ! in_array($date->isoWeekday(), $newDays, true)) {
+                            throw ValidationException::withMessages(['allowed_weekdays' => 'Jadwal baru bertentangan dengan checklist '.$participant->participant_name_snapshot.' pada '.$date->format('d/m/Y').'. Periksa catatan sebelum mengubah jadwal.']);
+                        }
+                        if (in_array($date->toDateString(), $holidayDates, true) || in_array($date->toDateString(), $dispensationDates, true)) continue;
+                        $week = $date->copy()->startOfWeek()->toDateString();
+                        $weekly[$week] = ($weekly[$week] ?? 0) + 1;
+                    }
+                    foreach ($weekly as $week => $count) {
+                        if ($checkWeekly && $count > (int) $newLimit) {
+                            throw ValidationException::withMessages(['max_per_week' => 'Batas mingguan bertentangan dengan '.$count.' checklist '.$participant->participant_name_snapshot.' pada pekan mulai '.Carbon::parse($week)->format('d/m/Y').'. Periksa catatan sebelum mengubah aturan.']);
+                        }
+                    }
+                }
+            }
+            $values = [
+                $prefix.'target_count' => $data['target_count'],
+                $prefix.'minimum_target_count' => $data['minimum_target_count'],
+                $prefix.'max_per_week' => $newLimit,
+                $prefix.'allowed_weekdays' => $newDays === [] ? null : '{'.implode(',', $newDays).'}',
+                $prefix.'applicable_genders' => '{'.implode(',', $data['applicable_genders']).'}',
+                $prefix.'applicable_levels' => '{'.implode(',', $magang ? self::MAGANG_APPLICABLE_LEVELS : $data['applicable_levels']).'}',
+                $prefix.'menstruation_exempt' => $data['menstruation_exempt'],
+                $magang ? 'magang_is_active' : 'is_active' => $data['is_active'],
+            ];
+            $activity->update($values);
+            AuditLog::create([
+                'actor_user_id' => $request->user()->getKey(), 'event' => 'period.activity_rule_corrected',
+                'auditable_type' => $activity->getMorphClass(), 'auditable_id' => $activity->getKey(),
+                'before_data' => $before, 'after_data' => $activity->fresh()->only(array_keys($values)), 'reason' => $data['reason'],
+            ]);
+            return $activity->fresh();
+        });
+
+        return response()->json(['data' => $updated]);
     }
 
     /** @return array<string, int> */

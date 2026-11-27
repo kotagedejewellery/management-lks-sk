@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "PRODUCT.md": {
-    "mtime": 1795057724.7227604,
-    "seen": 1795058081.6811504,
-    "ast_hash": "2e21c747c714599955e2c1346ac74534",
+    "mtime": 1795742521.974517,
+    "seen": 1795742571.7129118,
+    "ast_hash": "4ba9f0985083eaebbdb3619a4e17f3a1",
     "semantic_hash": ""
   },
   "docs/Architecture System.md": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "docs/PRD.md": {
-    "mtime": 1795057724.7237616,
-    "seen": 1795058081.6811783,
-    "ast_hash": "b0d792a2ac5f9a18f09b98112146e04a",
+    "mtime": 1795742521.9734664,
+    "seen": 1795742571.712946,
+    "ast_hash": "83163f679bd451ce041f3ed8546fafb2",
     "semantic_hash": ""
   },
   "docs/Tech Stack.md": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "backend/routes/web.php": {
-    "mtime": 1794191816.4094386,
-    "seen": 1794192264.4238281,
-    "ast_hash": "7f03ff4d68100744fd2936bdfa50ded3",
+    "mtime": 1795742490.1267507,
+    "seen": 1795742571.7128284,
+    "ast_hash": "32c02e2bc80464b4075e70630f1662ea",
     "semantic_hash": ""
   },
   "backend/tests/Feature/Auth/AuthenticationTest.php": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "frontend/app.js": {
-    "mtime": 1795165127.1254282,
-    "seen": 1795165527.1006596,
-    "ast_hash": "df0d68e237c73403c745e9486d63acd7",
+    "mtime": 1795742521.9718194,
+    "seen": 1795742571.7128942,
+    "ast_hash": "bf6570daec16c976a6095a11dbc6283d",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/frontend-index-html.md": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "backend/app/Models/PeriodActivity.php": {
-    "mtime": 1793956075.4209948,
-    "seen": 1793956970.0070684,
-    "ast_hash": "c2ae0eb5da6cd19d35dc3efd5e28d996",
+    "mtime": 1795682155.5891514,
+    "seen": 1795682392.4999857,
+    "ast_hash": "5a1dec855c33379ee7393be0ca2526ce",
     "semantic_hash": ""
   },
   "backend/app/Models/PeriodParticipantSnapshot.php": {
@@ -810,9 +810,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/PeriodConfigurationController.php": {
-    "mtime": 1794192776.6483965,
-    "seen": 1794193313.5015497,
-    "ast_hash": "7652dbb12ef60ae58a68dd921f36f9b3",
+    "mtime": 1795742432.3862407,
+    "seen": 1795742571.7123408,
+    "ast_hash": "70ed33d96191c7559f8485592ffd7a3e",
     "semantic_hash": ""
   },
   ".impeccable/config.json": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Lks/LksCoreTest.php": {
-    "mtime": 1795164989.602228,
-    "seen": 1795165527.1006186,
-    "ast_hash": "0a054fa2709544eb14a8a15668d161d8",
+    "mtime": 1795742577.5612936,
+    "seen": 1795742604.3348608,
+    "ast_hash": "30af402a87978cb991130ca11f727219",
     "semantic_hash": ""
   },
   "docs/Email Reset Password.md": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1795164380.7118504,
-    "seen": 1795164428.6599226,
-    "ast_hash": "13444a2bfc02aa9911099fdeec333102",
+    "mtime": 1795742521.9723482,
+    "seen": 1795742571.7129092,
+    "ast_hash": "72400ae8530c38f614847e20ac23b67a",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_10_16_000001_add_recording_enabled_to_lks_periods_table.php": {
@@ -1134,9 +1134,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/MenstruationDispensationController.php": {
-    "mtime": 1794477973.9009001,
-    "seen": 1794478063.9562025,
-    "ast_hash": "cc092f5c1dafc1eefa9416d74745bdd9",
+    "mtime": 1795742410.3019495,
+    "seen": 1795742571.7123327,
+    "ast_hash": "3af8241e378d382e96516cc6cbdd356f",
     "semantic_hash": ""
   },
   "backend/app/Models/PeriodMenstruationDispensation.php": {

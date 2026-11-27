@@ -1144,6 +1144,31 @@ class LksCoreTest extends TestCase
             ->assertJsonValidationErrors('start_date');
     }
 
+    public function test_removing_dispensation_rejects_a_weekly_limit_conflict_without_deleting_records(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active', 'start_date' => now()->subWeeks(2)->toDateString()]);
+        $activity = $this->periodActivity($period, 4);
+        $activity->update(['max_per_week' => 1, 'menstruation_exempt' => true]);
+        $participant = $this->participant($period, $santri);
+        $participant->update(['gender_snapshot' => 'akhwat']);
+        $first = now()->copy()->startOfWeek()->subWeek();
+        $this->checklist($participant, $activity, $santri, $first->toDateString());
+        $this->checklist($participant, $activity, $santri, $first->copy()->addDay()->toDateString());
+        $dispensationId = $this->actingAs($santri)->postJson(route('api.lks.menstruation-dispensations.store'), [
+            'start_date' => $first->toDateString(), 'end_date' => $first->toDateString(),
+        ])->assertCreated()->json('data.id');
+
+        $this->actingAs($santri)->deleteJson(route('api.lks.menstruation-dispensations.destroy', $dispensationId))
+            ->assertUnprocessable()->assertJsonValidationErrors('dispensation');
+        $this->actingAs($admin)->deleteJson(route('api.lks.admin.participants.menstruation-dispensations.destroy', [$period, $participant, $dispensationId]), ['reason' => 'Koreksi'])
+            ->assertUnprocessable()->assertJsonValidationErrors('dispensation');
+        $this->assertDatabaseHas('period_menstruation_dispensations', ['id' => $dispensationId]);
+        $this->assertSame(2, $activity->checklists()->where('is_completed', true)->count());
+    }
+
     public function test_admin_dispensation_correction_requires_a_reason_for_create_and_delete(): void
     {
         $this->withoutMiddleware(PreventRequestForgery::class);
@@ -1298,6 +1323,185 @@ class LksCoreTest extends TestCase
             'period_id' => $period->id,
             'user_id' => $santri->id,
         ]);
+    }
+
+    public function test_admin_can_enable_dispensation_for_an_active_period_without_changing_checklists(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 4);
+        $participant = $this->participant($period, $santri);
+        $participant->update(['gender_snapshot' => 'akhwat']);
+        $this->checklist($participant, $activity, $santri, now()->toDateString());
+        $this->actingAs($santri)->postJson(route('api.lks.menstruation-dispensations.store'), [
+            'start_date' => now()->toDateString(), 'end_date' => now()->toDateString(),
+        ])->assertCreated();
+
+        $this->actingAs($admin)->patchJson('/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular', [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 4, 'minimum_target_count' => 4, 'max_per_week' => null,
+            'allowed_weekdays' => [], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => true, 'reason' => 'Koreksi aturan dispensasi',
+        ])->assertOk();
+
+        $this->assertTrue($activity->fresh()->menstruation_exempt);
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $participant->id, 'period_activity_id' => $activity->id, 'is_completed' => true]);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'period.activity_rule_corrected', 'reason' => 'Koreksi aturan dispensasi']);
+        $historyUrl = route('api.lks.admin.periods.activities.rules.history', [$period, $activity]);
+        $this->actingAs($santri)->getJson($historyUrl)->assertForbidden();
+        $this->actingAs($admin)->getJson($historyUrl)->assertOk()
+            ->assertJsonPath('data.0.reason', 'Koreksi aturan dispensasi')
+            ->assertJsonPath('data.0.after.menstruation_exempt', true);
+        $this->actingAs($santri)->getJson(route('api.lks.dashboard', ['date' => now()->toDateString()]))
+            ->assertOk()->assertJsonPath('data.activities.0.is_dispensation_today', true);
+    }
+
+    public function test_period_rule_correction_rejects_conflicting_schedule_and_protects_access_and_closed_periods(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 4);
+        $participant = $this->participant($period, $santri);
+        $this->checklist($participant, $activity, $santri, now()->toDateString());
+        $url = '/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular';
+        $payload = [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 4, 'minimum_target_count' => 4, 'max_per_week' => null,
+            'allowed_weekdays' => [now()->addDay()->isoWeekday()], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => false, 'reason' => 'Koreksi jadwal',
+        ];
+
+        $this->actingAs($santri)->patchJson($url, $payload)->assertForbidden();
+        $this->actingAs($admin)->patchJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('allowed_weekdays');
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $participant->id, 'period_activity_id' => $activity->id, 'is_completed' => true]);
+        $period->update(['status' => 'closed']);
+        $this->actingAs($admin)->patchJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('period');
+    }
+
+    public function test_period_rule_correction_rejects_a_weekly_limit_below_existing_records(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active', 'start_date' => now()->subWeeks(2)->toDateString()]);
+        $activity = $this->periodActivity($period, 4);
+        $participant = $this->participant($period, $santri);
+        $first = now()->copy()->startOfWeek()->subWeek();
+        $this->checklist($participant, $activity, $santri, $first->toDateString());
+        $this->checklist($participant, $activity, $santri, $first->copy()->addDay()->toDateString());
+
+        $this->actingAs($admin)->patchJson('/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular', [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 4, 'minimum_target_count' => 4, 'max_per_week' => 1,
+            'allowed_weekdays' => [], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => false, 'reason' => 'Koreksi batas',
+        ])->assertUnprocessable()->assertJsonValidationErrors('max_per_week');
+        $this->assertNull($activity->fresh()->max_per_week);
+    }
+
+    public function test_period_rule_correction_changes_only_selected_magang_rules(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 4);
+        $this->actingAs($admin)->patchJson('/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/magang', [
+            'rule_version' => $activity->fresh()->ruleVersion(true),
+            'target_count' => 6, 'minimum_target_count' => 3, 'max_per_week' => 2,
+            'allowed_weekdays' => [1, 3], 'applicable_genders' => ['akhwat'],
+            'is_active' => true, 'menstruation_exempt' => true, 'reason' => 'Koreksi Magang',
+        ])->assertOk();
+        $activity->refresh();
+        $this->assertSame(4, $activity->target_count);
+        $this->assertSame(6, $activity->magang_target_count);
+        $this->assertTrue($activity->magang_menstruation_exempt);
+        $this->assertFalse($activity->menstruation_exempt);
+    }
+
+    public function test_period_rule_correction_updates_score_and_keeps_records_when_audience_changes(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 4);
+        $participant = $this->participant($period, $santri);
+        $this->checklist($participant, $activity, $santri, now()->toDateString());
+        $url = '/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular';
+        $payload = [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 8, 'minimum_target_count' => 4, 'max_per_week' => null,
+            'allowed_weekdays' => [], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => false, 'reason' => 'Koreksi target',
+        ];
+        $this->actingAs($admin)->patchJson($url, $payload)->assertOk();
+        $this->assertSame(12.5, app(LksScoreCalculator::class)->calculate($participant->fresh())['final_percentage']);
+        $payload['rule_version'] = $activity->fresh()->ruleVersion(false);
+        $payload['applicable_genders'] = ['akhwat'];
+        $this->actingAs($admin)->patchJson($url, $payload)->assertOk();
+        $this->assertCount(0, app(LksScoreCalculator::class)->calculate($participant->fresh())['activities']);
+        $payload['rule_version'] = $activity->fresh()->ruleVersion(false);
+        $payload['applicable_genders'] = ['ikhwan', 'akhwat'];
+        $payload['is_active'] = false;
+        $this->actingAs($admin)->patchJson($url, $payload)->assertOk();
+        $this->assertCount(0, app(LksScoreCalculator::class)->calculate($participant->fresh())['activities']);
+        $this->assertSame(1, $activity->checklists()->where('is_completed', true)->count());
+    }
+
+    public function test_period_rule_correction_rejects_stale_form_without_overwriting_newer_change(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 4);
+        $url = '/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular';
+        $payload = [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 5, 'minimum_target_count' => 4, 'max_per_week' => null,
+            'allowed_weekdays' => [], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => false, 'reason' => 'Perubahan pertama',
+        ];
+        $this->actingAs($admin)->patchJson($url, $payload)->assertOk();
+        $payload['target_count'] = 6;
+        $this->actingAs($admin)->patchJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('rule_version');
+        $this->assertSame(5, $activity->fresh()->target_count);
+    }
+
+    public function test_period_rule_correction_rejects_weekly_conflict_when_dispensation_is_disabled(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $admin = $this->userWithRole('admin');
+        $santri = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active', 'start_date' => now()->subWeeks(2)->toDateString()]);
+        $activity = $this->periodActivity($period, 4);
+        $activity->update(['max_per_week' => 1, 'menstruation_exempt' => true]);
+        $participant = $this->participant($period, $santri);
+        $participant->update(['gender_snapshot' => 'akhwat']);
+        $first = now()->copy()->startOfWeek()->subWeek();
+        $this->checklist($participant, $activity, $santri, $first->toDateString());
+        $this->checklist($participant, $activity, $santri, $first->copy()->addDay()->toDateString());
+        $this->actingAs($santri)->postJson(route('api.lks.menstruation-dispensations.store'), [
+            'start_date' => $first->toDateString(), 'end_date' => $first->toDateString(),
+        ])->assertCreated();
+        $this->actingAs($admin)->patchJson('/api/lks/admin/periods/'.$period->id.'/activities/'.$activity->id.'/rules/regular', [
+            'rule_version' => $activity->fresh()->ruleVersion(false),
+            'target_count' => 4, 'minimum_target_count' => 4, 'max_per_week' => 1,
+            'allowed_weekdays' => [], 'applicable_genders' => ['ikhwan', 'akhwat'],
+            'applicable_levels' => ['leader', 'staff'], 'is_active' => true,
+            'menstruation_exempt' => false, 'reason' => 'Koreksi dispensasi',
+        ])->assertUnprocessable()->assertJsonValidationErrors('max_per_week')
+            ->assertJsonPath('errors.max_per_week.0', 'Batas mingguan bertentangan dengan 2 checklist '.$santri->name.' pada pekan mulai '.$first->format('d/m/Y').'. Periksa catatan sebelum mengubah aturan.');
+        $this->assertTrue($activity->fresh()->menstruation_exempt);
+        $this->assertSame(2, $activity->checklists()->where('is_completed', true)->count());
     }
 
     public function test_dashboard_exposes_recorded_dates_for_the_personal_bulk_calendar(): void

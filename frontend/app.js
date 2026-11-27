@@ -411,7 +411,7 @@ function renderQuickCheck(activity) {
   const saveError = checklistSaveErrors.get(checklistSaveErrorKey(activity.id));
   const isSaving = checklistSaveLocks.has(checklistSaveErrorKey(activity.id));
   const canRecord = activePeriod?.recording_available === true && !activity.recording_reason && activity.is_dispensation_today !== true;
-  const unavailableReason = !canRecord && !isSaving ? recordingUnavailableReason(activity) : '';
+  const unavailableReason = !canRecord ? recordingUnavailableReason(activity) : '';
   return `<button class="quick-check${complete ? ' is-done' : ''}${activity.is_dispensation_today ? ' is-dispensed' : ''}${isSaving ? ' is-busy' : ''}" data-activity-id="${escapeHtml(activity.id)}" data-unavailable-reason="${escapeHtml(unavailableReason)}" aria-pressed="${complete}"${isSaving ? ' aria-busy="true"' : ''}${canRecord && !isSaving ? '' : ' disabled'}>
     <span class="check-mark">${checkIcon()}</span><span><strong>${escapeHtml(activity.name)}</strong><small class="${saveError ? 'checklist-explanation checklist-save-error' : unavailableReason ? 'checklist-explanation checklist-blocked-reason' : ''}">${escapeHtml(isSaving ? 'Menyimpan…' : saveError || unavailableReason || (complete ? 'Sudah dicatat' : 'Belum dicatat'))}</small></span>
   </button>`;
@@ -423,7 +423,7 @@ function renderFullCheck(activity) {
   const saveError = checklistSaveErrors.get(checklistSaveErrorKey(activity.id));
   const isSaving = checklistSaveLocks.has(checklistSaveErrorKey(activity.id));
   const canRecord = activePeriod?.recording_available === true && !activity.recording_reason && activity.is_dispensation_today !== true;
-  const unavailableReason = !canRecord && !isSaving ? recordingUnavailableReason(activity) : '';
+  const unavailableReason = !canRecord ? recordingUnavailableReason(activity) : '';
   const explanation = saveError || unavailableReason;
   return `<div class="checklist-item${complete ? ' is-done' : ''}${saveError ? ' has-save-error' : ''}">
     <button class="square-check${isSaving ? ' is-busy' : ''}" data-activity-id="${escapeHtml(activity.id)}" data-unavailable-reason="${escapeHtml(unavailableReason)}" aria-label="${complete ? 'Batalkan catatan' : 'Catat'} ${escapeHtml(activity.name)}" aria-pressed="${complete}"${isSaving ? ' aria-busy="true"' : ''}${canRecord && !isSaving ? '' : ' disabled'}>${checkIcon()}</button>
@@ -682,7 +682,7 @@ function setChecklistSaveError(activityId, message = '', checklistDate = selecte
 function setChecklistSaving(activityId, isSaving, checklistDate = selectedChecklistDate) {
   if (checklistDate !== selectedChecklistDate) return;
   document.querySelectorAll(`[data-activity-id="${CSS.escape(activityId)}"]`).forEach((button) => {
-    button.disabled = isSaving;
+    button.disabled = isSaving || Boolean(button.dataset.unavailableReason);
     button.classList.toggle('is-busy', isSaving);
     button.toggleAttribute('aria-busy', isSaving);
     if (!isSaving) return;
@@ -2720,6 +2720,7 @@ function renderAdminView(name) {
     const holidaySection = `<section class="admin-record-section period-holiday-section" aria-labelledby="period-holiday-title"><div class="organization-section-head"><div><h3 id="period-holiday-title">Hari efektif dan libur</h3><p>${period.status === 'draft' ? 'Hari libur Kalender Kerja dalam rentang periode disalin otomatis saat draft dibuat. Gunakan Salin ulang kalender kerja bila kalender diperbarui.' : 'Snapshot hari libur periode ini sudah terkunci untuk menjaga perhitungan.'}</p></div>${holidayActions}</div>${holidays.length ? `<div class="admin-record-table period-holiday-record-table" role="table" aria-label="Hari efektif dan libur ${escapeHtml(period.name)}"><div class="admin-record-head" role="row"><span role="columnheader">Tanggal</span><span role="columnheader">Keterangan</span><span role="columnheader">Dampak</span><span role="columnheader">Aksi</span></div>${holidayRows}</div>` : `<p class="admin-empty">${period.status === 'draft' ? 'Belum ada hari libur dalam rentang periode ini. Tambahkan secara manual atau salin ulang Kalender Kerja setelah tanggal referensinya tersedia.' : 'Tidak ada hari libur yang dicatat pada periode ini.'}</p>`}</section>`;
     panel.innerHTML = adminPanel(`Kelola periode · ${period.name}`, 'Tinjau konfigurasi dan kelola peserta pada periode ini.', `<nav class="admin-back-link" aria-label="Navigasi pengaturan"><button class="text-button" type="button" data-go="periods">Kembali ke daftar periode</button></nav><section class="period-overview"><div><span class="status status-${escapeHtml(period.status === 'active' ? 'active' : period.status === 'closed' ? 'closed' : 'waiting')}">${escapeHtml(period.status === 'active' ? 'Aktif' : period.status === 'closed' ? 'Ditutup' : 'Draft')}</span><h3>${escapeHtml(period.name)}</h3><p>${escapeHtml(formatDate(period.start_date, true))} — ${escapeHtml(formatDate(period.end_date, true))}</p></div><dl><div><dt>Ambang Leader</dt><dd>${escapeHtml(period.final_passing_threshold)}%</dd></div><div><dt>Ambang Staff</dt><dd>${escapeHtml(period.staff_passing_threshold ?? 85)}%</dd></div><div><dt>Aktivitas aktif</dt><dd>${activities.filter((activity) => activity.is_active).length}</dd></div><div><dt>Hari libur</dt><dd>${holidays.length}</dd></div></dl><div class="period-overview-action">${lifecycleAction}</div></section><section class="period-activity-summary" aria-labelledby="period-activity-title"><div class="organization-section-head"><div><h3 id="period-activity-title">Aktivitas periode</h3><p>Konfigurasi aktivitas terkunci setelah periode diaktifkan.</p></div></div>${missingActivityNotice}${activityRows ? `<ul>${activityRows}</ul>` : '<p class="admin-empty">Belum ada aktivitas pada periode ini.</p>'}</section>${holidaySection}${participantSection}`, '', true);
     if (legacyMagangWarning) panel.querySelector('.period-activity-summary .organization-section-head')?.insertAdjacentHTML('afterend', legacyMagangWarning);
+    if (period.status === 'active') panel.querySelector('#period-activity-title')?.nextElementSibling?.replaceChildren('Aturan periode aktif dapat dikoreksi oleh Admin; perubahan dapat memengaruhi nilai sementara.');
     const periodMetrics = panel.querySelector('.period-overview dl');
     if (periodMetrics) {
       periodMetrics.innerHTML = `${thresholdSummary}<div><dt>Aktivitas aktif</dt><dd>${activities.filter((activity) => activity.is_active).length}</dd></div><div><dt>Hari libur</dt><dd>${holidays.length}</dd></div>`;
@@ -2730,6 +2731,15 @@ function renderAdminView(name) {
     document.querySelectorAll('.period-activity-summary li span').forEach((summary, index) => {
       const activity = activities[index];
       summary.textContent = `${activityRuleLabel(activity)} · ${activityAudience(activity)} · ${periodActivityStatusLabel(activity)}`;
+      if (period.status !== 'draft') {
+        const dispensation = document.createElement('small');
+        dispensation.textContent = `Dispensasi menstruasi: Reguler ${activity.menstruation_exempt ? 'berlaku' : 'tidak berlaku'} · Magang ${activity.magang_menstruation_exempt ? 'berlaku' : 'tidak berlaku'}`;
+        summary.after(dispensation);
+      }
+      summary.closest('li').insertAdjacentHTML('beforeend', `<div class="organization-row-actions"><button class="text-button organization-row-action" type="button" data-rule-history="${escapeHtml(activity.id)}" data-period-id="${escapeHtml(period.id)}">Riwayat perubahan aturan</button></div><div data-rule-history-result aria-live="polite"></div>`);
+      if (period.status === 'active') {
+        summary.closest('li').insertAdjacentHTML('beforeend', `<div class="organization-row-actions"><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="regular">Edit aturan Reguler</button><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="magang">Edit aturan Magang</button></div>`);
+      }
     });
     return;
   }
@@ -2877,6 +2887,19 @@ async function submitAdminForm(form) {
   let method = 'POST';
   const endpoints = { department: '/admin/departments', team: '/admin/teams', santri: '/admin/santri', period: '/admin/periods', activity: '/admin/activities', holiday: '/admin/calendar-holidays', 'holiday-import': '/admin/calendar-holidays/import' };
   let endpoint = type === 'period-activity' ? `/admin/periods/${payload.period_id}/activities` : type === 'participant' ? `/periods/${payload.period_id}/participants/${payload.profile_id}` : endpoints[type];
+  if (type === 'active-period-rule') {
+    endpoint = `/admin/periods/${encodeURIComponent(form.dataset.periodId)}/activities/${encodeURIComponent(form.dataset.activityId)}/rules/${form.dataset.ruleCategory}`;
+    method = 'PATCH';
+    payload.rule_version = form.dataset.ruleVersion;
+    payload.allowed_weekdays = [...form.querySelectorAll('[name="allowed_weekdays"]:checked')].map((input) => Number(input.value));
+    payload.applicable_genders = [...form.querySelectorAll('[name="applicable_genders"]:checked')].map((input) => input.value);
+    if (form.dataset.ruleCategory === 'regular') payload.applicable_levels = [...form.querySelectorAll('[name="applicable_levels"]:checked')].map((input) => input.value);
+    payload.is_active = form.elements.is_active.checked;
+    payload.menstruation_exempt = form.elements.menstruation_exempt.checked;
+    payload.max_per_week = payload.max_per_week === '' ? null : Number(payload.max_per_week);
+    const confirmed = await confirmAction({ title: 'Simpan aturan periode aktif?', message: 'Perubahan dapat mengubah nilai sementara. Jika aktivitas dinonaktifkan atau sasaran dikurangi, catatan tetap tersimpan tetapi tidak dihitung dan tidak muncul pada formulir koreksi peserta yang tidak lagi termasuk sasaran.', confirmLabel: 'Simpan aturan' });
+    if (!confirmed) return;
+  }
   if (type === 'signatory-edit') endpoint = `/admin/document-signatories/${payload.signatory_id}`;
   if (type === 'department-edit' || type === 'team-edit') {
     const resource = type === 'department-edit' ? 'departments' : 'teams';
@@ -3463,7 +3486,54 @@ function openAdminFormModal(type, departmentId = '', returnView = '', activityRu
   return true;
 }
 
+function openActivePeriodRule(activityId, category) {
+  const period = (configurationData?.period_options ?? configurationData?.periods ?? []).find((item) => item.id === selectedPeriodId);
+  const activity = period?.period_activities?.find((item) => item.id === activityId);
+  if (!activity || period.status !== 'active') return;
+  const magang = category === 'magang';
+  const prefix = magang ? 'magang_' : '';
+  const target = activity[`${prefix}target_count`] ?? activity.target_count;
+  const minimum = activity[`${prefix}minimum_target_count`] ?? target;
+  const audience = magang
+    ? magangAudiencePicker(activity.magang_applicable_genders_list ?? activity.magang_applicable_genders, 'applicable_genders')
+    : audiencePicker(activity.applicable_genders_list ?? activity.applicable_genders, activity.applicable_levels_list ?? activity.applicable_levels);
+  adminFormDialogContent.innerHTML = `<form class="admin-modal-form" data-admin-form="active-period-rule" data-period-id="${escapeHtml(period.id)}" data-activity-id="${escapeHtml(activity.id)}" data-rule-category="${escapeHtml(category)}"><div class="admin-modal-heading"><div><h2 id="admin-form-dialog-title">Edit aturan ${magang ? 'Magang' : 'Reguler'}</h2><p>${escapeHtml(activity.activity_name_snapshot)} · ${escapeHtml(period.name)}. Perubahan berlaku untuk periode ini.</p></div><button class="text-button" type="button" data-close-admin-modal>Tutup</button></div><div class="admin-modal-fields"><div class="admin-modal-inline-fields"><label>Target maksimum<input type="number" name="target_count" min="1" value="${escapeHtml(target)}" required></label><label>Target minimal tuntas<input type="number" name="minimum_target_count" min="1" value="${escapeHtml(minimum)}" required></label></div><label>Maksimal per pekan<input type="number" name="max_per_week" min="1" value="${escapeHtml(activity[`${prefix}max_per_week`] ?? '')}"><small>Kosongkan bila tidak ada batas mingguan.</small></label>${weekdayPicker(activity[`${prefix}allowed_weekdays`])}${audience}<label class="admin-modal-checkbox"><input type="checkbox" name="is_active"${activity[magang ? 'magang_is_active' : 'is_active'] ? ' checked' : ''}> Aktivitas berlaku</label><label class="admin-modal-checkbox"><input type="checkbox" name="menstruation_exempt"${activity[`${prefix}menstruation_exempt`] ? ' checked' : ''}> Berlaku dispensasi menstruasi untuk Akhwat</label><label>Alasan perubahan<textarea name="reason" maxlength="1000" required></textarea></label></div><div class="admin-modal-actions"><button class="text-button" type="button" data-close-admin-modal>Batal</button><button class="primary-button" type="submit">Simpan perubahan</button></div></form>`;
+  adminFormDialog.classList.remove('is-period-config', 'is-activity-rules', 'is-activity-rule-focus', 'is-checklist-correction');
+  adminFormDialogContent.querySelector('[data-admin-form]').dataset.ruleVersion = activity[magang ? 'magang_rule_version' : 'regular_rule_version'];
+  adminFormDialog.dataset.returnView = 'period-detail';
+  adminFormDialog.showModal();
+  markAdminFormPristine();
+  adminFormDialog.querySelector('input')?.focus();
+}
+
 document.addEventListener('click', async (event) => {
+  const historyButton = event.target.closest('[data-rule-history]');
+  if (historyButton) {
+    const result = historyButton.closest('li')?.querySelector('[data-rule-history-result]');
+    if (!result) return;
+    if (result.innerHTML) { result.innerHTML = ''; return; }
+    setButtonBusy(historyButton, true, 'Memuat…');
+    try {
+      const response = await fetch(`${apiBase}/admin/periods/${encodeURIComponent(historyButton.dataset.periodId)}/activities/${encodeURIComponent(historyButton.dataset.ruleHistory)}/rule-history`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(await apiError(response));
+      const entries = (await response.json()).data;
+      const labels = { target_count: 'Target maksimum', minimum_target_count: 'Target minimal', max_per_week: 'Maksimal per pekan', allowed_weekdays: 'Jadwal', applicable_genders: 'Jenis kelamin', applicable_levels: 'Level', menstruation_exempt: 'Dispensasi menstruasi', is_active: 'Aktivitas berlaku' };
+      const value = (item) => item === null || item === undefined ? 'Tidak diatur' : typeof item === 'boolean' ? (item ? 'Ya' : 'Tidak') : String(item).replace(/[{}]/g, '');
+      result.innerHTML = entries.length ? `<p class="admin-form-note">Maksimal 20 perubahan terbaru.</p>${entries.map((entry) => {
+        const keys = Object.keys(entry.after ?? {});
+        const category = keys.some((key) => key.startsWith('magang_')) ? 'Magang' : 'Reguler';
+        const changes = keys.filter((key) => JSON.stringify(entry.before?.[key]) !== JSON.stringify(entry.after[key])).map((key) => `<li>${escapeHtml(labels[key.replace(/^magang_/, '')] ?? key)}: ${escapeHtml(value(entry.before?.[key]))} → ${escapeHtml(value(entry.after[key]))}</li>`).join('');
+        const time = entry.created_at ? new Date(entry.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Waktu tidak tersedia';
+        return `<section><strong>${escapeHtml(category)} · ${escapeHtml(entry.actor)} · ${escapeHtml(time)}</strong><p>Alasan: ${escapeHtml(entry.reason ?? '—')}</p><ul>${changes || '<li>Tidak ada perubahan nilai.</li>'}</ul></section>`;
+      }).join('')}` : '<p class="admin-form-note">Belum ada koreksi aturan yang tercatat.</p>';
+    } catch (error) { result.textContent = error.message || 'Riwayat belum dapat dimuat. Coba lagi.'; } finally { setButtonBusy(historyButton, false); }
+    return;
+  }
+  const periodRule = event.target.closest('[data-edit-period-rule]');
+  if (periodRule) {
+    openActivePeriodRule(periodRule.dataset.editPeriodRule, periodRule.dataset.ruleCategory);
+    return;
+  }
   const activitySelection = event.target.closest('[data-period-config-select]');
   if (activitySelection) {
     const manager = activitySelection.closest('.period-config-manager');

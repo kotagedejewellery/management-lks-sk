@@ -88,18 +88,44 @@ class MenstruationDispensationController extends Controller
 
     private function delete(Request $request, PeriodMenstruationDispensation $dispensation, bool $isAdminCorrection = false, ?string $reason = null): void
     {
-        $this->ensureCanChange($dispensation->participant, $dispensation->start_date, $dispensation->end_date);
-        $before = $this->auditData($dispensation);
-        $dispensation->delete();
-
-        AuditLog::create([
-            'actor_user_id' => $request->user()->getKey(),
-            'event' => $isAdminCorrection ? 'menstruation_dispensation.correction_deleted' : 'menstruation_dispensation.deleted',
-            'auditable_type' => (new PeriodMenstruationDispensation)->getMorphClass(),
-            'auditable_id' => $dispensation->getKey(),
-            'before_data' => $before,
-            'reason' => $reason,
-        ]);
+        DB::transaction(function () use ($request, $dispensation, $isAdminCorrection, $reason): void {
+            $period = LksPeriod::query()->lockForUpdate()->findOrFail($dispensation->participant->period_id);
+            $participant = PeriodParticipantSnapshot::query()->lockForUpdate()->findOrFail($dispensation->period_participant_id);
+            $participant->setRelation('period', $period);
+            $dispensation = PeriodMenstruationDispensation::query()->findOrFail($dispensation->getKey());
+            $this->ensureCanChange($participant, $dispensation->start_date, $dispensation->end_date);
+            $participant->setRelation('menstruationDispensations', $participant->menstruationDispensations()->whereKeyNot($dispensation->getKey())->get());
+            $otherDates = PeriodMenstruationDispensation::datesFor($participant);
+            $holidays = $period->holidaySnapshots()->pluck('holiday_date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all();
+            $activities = $period->periodActivities()->orderBy('id')->lockForUpdate()->get();
+            foreach ($activities as $activity) {
+                $limit = $activity->maxPerWeekFor($participant);
+                if (! $activity->appliesTo($participant) || ! $activity->menstruationExemptFor($participant) || $limit === null) continue;
+                $weeks = [];
+                foreach ($activity->checklists()->where('period_participant_id', $participant->getKey())->where('is_completed', true)->get() as $checklist) {
+                    $date = $checklist->checklist_date;
+                    if (in_array($date->toDateString(), $holidays, true) || in_array($date->toDateString(), $otherDates, true)) continue;
+                    $week = $date->copy()->startOfWeek()->toDateString();
+                    $weeks[$week]['count'] = ($weeks[$week]['count'] ?? 0) + 1;
+                    $weeks[$week]['affected'] = ($weeks[$week]['affected'] ?? false) || $date->betweenIncluded($dispensation->start_date, $dispensation->end_date);
+                }
+                foreach ($weeks as $week => $data) {
+                    if ($data['affected'] && $data['count'] > $limit) {
+                        throw ValidationException::withMessages(['dispensation' => 'Dispensasi belum dapat dihapus karena catatan '.$activity->activity_name_snapshot.' pada pekan mulai '.Carbon::parse($week)->format('d/m/Y').' akan melewati batas mingguan. Hubungi Admin LKS untuk memeriksa catatan.']);
+                    }
+                }
+            }
+            $before = $this->auditData($dispensation);
+            $dispensation->delete();
+            AuditLog::create([
+                'actor_user_id' => $request->user()->getKey(),
+                'event' => $isAdminCorrection ? 'menstruation_dispensation.correction_deleted' : 'menstruation_dispensation.deleted',
+                'auditable_type' => (new PeriodMenstruationDispensation)->getMorphClass(),
+                'auditable_id' => $dispensation->getKey(),
+                'before_data' => $before,
+                'reason' => $reason,
+            ]);
+        });
     }
 
     private function ensureCanChange(PeriodParticipantSnapshot $participant, string|Carbon $startDate, string|Carbon $endDate): void

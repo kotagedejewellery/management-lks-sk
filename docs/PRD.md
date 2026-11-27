@@ -88,7 +88,7 @@ LKS berjalan dalam periode tertentu, umumnya bulanan, misalnya September 2026. S
 | Status periode | Makna |
 |---|---|
 | Draft | Konfigurasi aktivitas, hari libur, dan tanggal masih dapat disiapkan. |
-| Aktif | Snapshot peserta dan konfigurasi terkunci; periode tetap dapat ditinjau Admin. |
+| Aktif | Snapshot peserta dipertahankan; Admin dapat mengoreksi aturan aktivitas per kategori dengan alasan dan audit. |
 | Selesai | Periode ditutup; data tetap tersedia sebagai riwayat dan tidak dapat dibuka kembali. |
 
 Status pencatatan hanya berlaku bagi periode Aktif. Admin dapat memilih **Dibuka** atau **Dijeda** tanpa mengubah status periode. Santri hanya dapat mengisi checklist saat pencatatan dibuka dan tanggal saat ini berada di dalam rentang periode. Di luar rentang, periode tetap dapat ditinjau tetapi checklist terkunci. Admin tetap dapat mengoreksi tanggal valid selama periode masih Aktif; periode Ditutup hanya-baca untuk semua peran.
@@ -111,6 +111,8 @@ Aktivitas awal yang dicatat:
 Admin dapat mengatur aktivitas aktif, target, batas mingguan, jadwal, sasaran, dan dispensasi pada tiap periode sesuai kebijakan LKS. Seluruh aturan tersebut tersedia terpisah untuk Reguler dan Magang. Magang selalu berlaku sebagai Staff sehingga Admin hanya memilih jenis kelamin peserta Magang, bukan Leader atau Staff. Saat mengedit default aktivitas, Admin memilih satu kategori dan hanya aturan kategori tersebut yang dapat disimpan; periode aktif atau tertutup mempertahankan snapshot aturannya. Kode aktivitas tidak dapat diubah setelah dipakai oleh periode mana pun karena menjadi kunci snapshot, sedangkan nama aktivitas masih dapat diperbarui dan dicatat pada audit.
 
 Setiap aktivitas dapat ditandai sebagai berlaku untuk dispensasi menstruasi. Tanda tersebut merupakan aturan snapshot periode: Admin menentukannya pada default aktivitas untuk periode baru, lalu periode draft dapat menyimpan aturannya sebelum aktivasi.
+
+Pada periode aktif, Admin dapat mengoreksi aturan Reguler atau Magang per aktivitas dengan alasan wajib. Perubahan berlaku untuk seluruh periode aktif dan dapat mengubah nilai sementara; checklist tetap disimpan. Jadwal atau batas mingguan yang bertentangan dengan checklist yang ada ditolak, termasuk bila konflik muncul saat dispensasi dinonaktifkan atau catatan dispensasi dihapus. Formulir yang sudah kedaluwarsa karena perubahan Admin lain ditolak agar tidak menimpa perubahan tersebut. Admin dapat melihat 20 koreksi aturan terbaru per aktivitas. Periode tertutup tetap hanya-baca dan default aktivitas tidak berubah.
 
 ## 8. Pengisian LKS harian
 
