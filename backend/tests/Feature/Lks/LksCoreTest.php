@@ -27,6 +27,107 @@ class LksCoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_restored_participant_with_exclusion_history_cannot_be_removed(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $participant = $this->participant($period, $user);
+        $user->forceFill(['is_active' => false])->save();
+
+        $this->actingAs($admin)->postJson(route('api.lks.periods.participants.exclude', [$period, $participant]), ['reason' => 'Tidak aktif'])->assertNoContent();
+        $this->actingAs($admin)->postJson(route('api.lks.periods.participants.restore', [$period, $participant]), ['reason' => 'Sertakan kembali'])->assertNoContent();
+        $this->actingAs($admin)->deleteJson(route('api.lks.periods.participants.destroy', [$period, $participant]))->assertUnprocessable();
+        $this->assertDatabaseHas('period_participant_snapshots', ['id' => $participant->id]);
+        $this->actingAs($admin)->getJson(route('api.lks.periods.participants.index', $period))->assertJsonCount(2, 'data.participants.0.exclusion_history');
+    }
+
+    public function test_exclusion_can_be_reviewed_and_restored_only_while_active(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 1);
+        $participant = $this->participant($period, $user);
+        $this->checklist($participant, $activity, $user, now()->toDateString());
+        $exclude = route('api.lks.periods.participants.exclude', [$period, $participant]);
+        $restore = route('api.lks.periods.participants.restore', [$period, $participant]);
+        $user->forceFill(['is_active' => false])->save();
+        $this->actingAs($admin)->postJson($exclude, ['reason' => 'Berhenti bekerja'])->assertNoContent();
+        $user->forceFill(['is_active' => true])->save();
+        $this->actingAs($user)->getJson(route('api.lks.recap', ['period_id' => $period->id]))
+            ->assertOk()->assertJsonPath('data.participants.0.participant_id', $participant->id)
+            ->assertJsonPath('data.participants.0.excluded_from_reports', true);
+        $this->actingAs($user)->getJson(route('api.lks.periods.participants.index', $period))->assertForbidden();
+        $this->actingAs($user)->postJson($restore, ['reason' => 'Salah pilih'])->assertForbidden();
+        $this->actingAs($admin)->getJson(route('api.lks.periods.participants.index', $period))
+            ->assertJsonPath('data.participants.0.exclusion_history.0.reason', 'Berhenti bekerja')
+            ->assertJsonPath('data.participants.0.excluded_from_reports', true);
+        $this->actingAs($admin)->postJson($restore, [])->assertUnprocessable();
+        $this->actingAs($admin)->postJson($restore, ['reason' => 'Salah pilih'])->assertNoContent();
+        $this->assertDatabaseHas('audit_logs', ['auditable_id' => $participant->id, 'event' => 'period.participant_restored', 'reason' => 'Salah pilih']);
+        $this->assertCount(1, app(LksScoreCalculator::class)->calculatePeriod($period));
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $participant->id]);
+        $user->forceFill(['is_active' => false])->save();
+        $this->actingAs($admin)->postJson($exclude, ['reason' => 'Berhenti kembali'])->assertNoContent();
+        $this->actingAs($admin)->postJson(route('api.lks.periods.close', $period))->assertOk();
+        $this->actingAs($admin)->postJson($restore, ['reason' => 'Salah pilih'])->assertUnprocessable();
+        $this->actingAs($admin)->getJson(route('api.lks.periods.participants.index', $period))
+            ->assertOk()->assertJsonCount(3, 'data.participants.0.exclusion_history');
+        $this->actingAs($admin)->getJson(route('api.lks.admin.participants.checklists.context', [$period, $participant, 'date' => now()->toDateString()]))
+            ->assertOk()->assertJsonPath('data.activities.0.is_completed', true);
+        $this->actingAs($admin)->putJson(route('api.lks.admin.participants.checklists.correct', [$period, $participant]), [
+            'checklist_date' => now()->toDateString(), 'reason' => 'Uji terkunci',
+            'activities' => [['period_activity_id' => $activity->id, 'is_completed' => false]],
+        ])->assertUnprocessable();
+    }
+
+    public function test_inactive_participant_can_be_excluded_without_losing_records(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('santri');
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 1);
+        $participant = $this->participant($period, $user);
+        $other = $this->participant($period, $this->userWithRole('santri'));
+        $pastPeriod = $this->period($admin, ['status' => 'closed']);
+        $pastParticipant = $this->participant($pastPeriod, $user);
+        $this->checklist($participant, $activity, $user, now()->toDateString());
+        $url = route('api.lks.periods.participants.exclude', [$period, $participant]);
+
+        $this->actingAs($admin)->getJson(route('api.lks.recap', ['period_id' => $period->id]))
+            ->assertJsonPath('data.summary.participant_count', 2)
+            ->assertJsonPath('data.summary.average_percentage', 50);
+        $this->actingAs($user)->postJson($url, ['reason' => 'Tidak aktif'])->assertForbidden();
+        $this->actingAs($admin)->postJson($url, ['reason' => 'Tidak aktif'])->assertUnprocessable();
+        $this->actingAs($admin)->postJson(route('api.lks.periods.participants.exclude', [$pastPeriod, $participant]), ['reason' => 'Tidak aktif'])->assertUnprocessable();
+        $user->forceFill(['is_active' => false])->save();
+        $this->actingAs($admin)->postJson($url, [])->assertUnprocessable();
+        $this->actingAs($admin)->postJson($url, ['reason' => 'Tidak aktif'])->assertNoContent();
+        $this->actingAs($admin)->postJson($url, ['reason' => 'Tidak aktif'])->assertUnprocessable();
+
+        $this->assertDatabaseHas('period_participant_snapshots', ['id' => $participant->id, 'excluded_from_reports' => true]);
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $participant->id, 'period_activity_id' => $activity->id]);
+        $this->assertDatabaseHas('audit_logs', ['auditable_id' => $participant->id, 'event' => 'period.participant_excluded', 'reason' => 'Tidak aktif']);
+        $this->assertSame([$pastParticipant->id], app(LksScoreCalculator::class)->calculatePeriod($pastPeriod)->pluck('participant_id')->all());
+        $this->assertSame([$other->id], app(LksScoreCalculator::class)->calculatePeriod($period)->pluck('participant_id')->all());
+        $this->actingAs($admin)->getJson(route('api.lks.recap', ['period_id' => $period->id]))
+            ->assertJsonPath('data.summary.participant_count', 1)
+            ->assertJsonPath('data.summary.average_percentage', 0)
+            ->assertJsonPath('data.summary.departments.0.participant_count', 1);
+        $this->actingAs($admin)->getJson(route('api.lks.admin.participants.checklists.context', [$period, $participant, 'date' => now()->toDateString()]))
+            ->assertOk()->assertJsonPath('data.activities.0.is_completed', true);
+        $this->actingAs($admin)->get(route('api.lks.admin.exports.participants.show', [$period, $participant]))->assertOk();
+        $this->actingAs($admin)->postJson(route('api.lks.periods.close', $period))->assertOk();
+        $this->assertSame([$other->id], app(LksScoreCalculator::class)->calculatePeriod($period->fresh())->pluck('participant_id')->all());
+        $this->actingAs($admin)->getJson(route('api.lks.recap', ['period_id' => $period->id]))
+            ->assertJsonPath('data.summary.participant_count', 1);
+        $history = $this->actingAs($admin)->getJson(route('api.lks.periods.history'))->assertOk()->json('data');
+        $closedPeriod = collect($history)->firstWhere('id', $period->id);
+        $this->assertSame(1, $closedPeriod['statement']['participant_count']);
+        $this->actingAs($admin)->postJson($url, ['reason' => 'Tidak aktif'])->assertUnprocessable();
+    }
+
     public function test_admin_can_close_an_active_period_before_its_end_date(): void
     {
         $admin = $this->userWithRole('admin');

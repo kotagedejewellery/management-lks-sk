@@ -120,6 +120,10 @@ class PeriodActivationService
                 ->where('user_id', $profile->getKey())
                 ->first();
             if ($existingSnapshot !== null) {
+                if ($existingSnapshot->excluded_from_reports) {
+                    throw ValidationException::withMessages(['santri' => 'Peserta sudah terdaftar tetapi dikecualikan. Gunakan Sertakan kembali pada daftar peserta.']);
+                }
+
                 return $existingSnapshot;
             }
 
@@ -157,13 +161,60 @@ class PeriodActivationService
         });
     }
 
+    public function excludeParticipant(User $actor, LksPeriod $period, PeriodParticipantSnapshot $participant, string $reason): void
+    {
+        $this->ensureAdmin($actor);
+
+        DB::transaction(function () use ($actor, $period, $participant, $reason): void {
+            $period = LksPeriod::query()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
+            $participant = PeriodParticipantSnapshot::query()->whereKey($participant->getKey())->lockForUpdate()->firstOrFail();
+            if ($period->status !== 'active' || $participant->period_id !== $period->getKey()) {
+                throw ValidationException::withMessages(['participant' => 'Pengecualian hanya tersedia untuk peserta periode aktif.']);
+            }
+            if ($participant->excluded_from_reports) {
+                throw ValidationException::withMessages(['participant' => 'Peserta sudah dikecualikan dari laporan.']);
+            }
+            if ($participant->user()->where('is_active', false)->doesntExist()) {
+                throw ValidationException::withMessages(['participant' => 'Nonaktifkan akun peserta terlebih dahulu.']);
+            }
+            $participant->update(['excluded_from_reports' => true]);
+            AuditLog::create([
+                'actor_user_id' => $actor->getKey(), 'event' => 'period.participant_excluded',
+                'auditable_type' => $participant->getMorphClass(), 'auditable_id' => $participant->getKey(),
+                'before_data' => ['excluded_from_reports' => false],
+                'after_data' => ['excluded_from_reports' => true, 'period_id' => $period->getKey()],
+                'reason' => $reason,
+            ]);
+        });
+    }
+
+    public function restoreParticipant(User $actor, LksPeriod $period, PeriodParticipantSnapshot $participant, string $reason): void
+    {
+        $this->ensureAdmin($actor);
+        DB::transaction(function () use ($actor, $period, $participant, $reason): void {
+            $period = LksPeriod::query()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
+            $participant = PeriodParticipantSnapshot::query()->whereKey($participant->getKey())->lockForUpdate()->firstOrFail();
+            if ($period->status !== 'active' || $participant->period_id !== $period->getKey() || ! $participant->excluded_from_reports) {
+                throw ValidationException::withMessages(['participant' => 'Hanya peserta yang dikecualikan pada periode aktif dapat disertakan kembali.']);
+            }
+            $participant->update(['excluded_from_reports' => false]);
+            AuditLog::create([
+                'actor_user_id' => $actor->getKey(), 'event' => 'period.participant_restored',
+                'auditable_type' => $participant->getMorphClass(), 'auditable_id' => $participant->getKey(),
+                'before_data' => ['excluded_from_reports' => true],
+                'after_data' => ['excluded_from_reports' => false, 'period_id' => $period->getKey()],
+                'reason' => $reason,
+            ]);
+        });
+    }
+
     public function removeParticipant(User $actor, LksPeriod $period, PeriodParticipantSnapshot $participant): void
     {
         $this->ensureAdmin($actor);
 
         DB::transaction(function () use ($actor, $period, $participant): void {
             $period = LksPeriod::query()->lockForUpdate()->findOrFail($period->getKey());
-            $participant = PeriodParticipantSnapshot::query()->lockForUpdate()->findOrFail($participant->getKey());
+            $participant = PeriodParticipantSnapshot::query()->whereKey($participant->getKey())->lockForUpdate()->firstOrFail();
 
             if ($period->status !== 'active') {
                 throw ValidationException::withMessages(['period' => 'Peserta hanya dapat dikelola pada periode aktif.']);
@@ -175,6 +226,13 @@ class PeriodActivationService
 
             if ($participant->checklists()->exists()) {
                 throw ValidationException::withMessages(['participant' => 'Peserta yang sudah memiliki checklist tidak dapat dikeluarkan agar riwayat tetap utuh.']);
+            }
+            if ($participant->excluded_from_reports || AuditLog::query()
+                ->where('auditable_type', $participant->getMorphClass())
+                ->where('auditable_id', $participant->getKey())
+                ->whereIn('event', ['period.participant_excluded', 'period.participant_restored'])
+                ->exists()) {
+                throw ValidationException::withMessages(['participant' => 'Peserta dengan riwayat pengecualian harus tetap tersimpan untuk audit.']);
             }
 
             AuditLog::create([

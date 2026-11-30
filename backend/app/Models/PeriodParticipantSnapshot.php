@@ -17,12 +17,12 @@ class PeriodParticipantSnapshot extends Model
         'period_id', 'user_id', 'participant_name_snapshot', 'gender_snapshot',
         'department_id_snapshot', 'department_name_snapshot', 'team_id_snapshot',
         'team_name_snapshot', 'leader_user_id_snapshot', 'leader_name_snapshot',
-        'category_snapshot', 'level_snapshot', 'participation_start_date', 'recommendation_snapshot',
+        'category_snapshot', 'level_snapshot', 'participation_start_date', 'recommendation_snapshot', 'excluded_from_reports',
     ];
 
     protected function casts(): array
     {
-        return ['participation_start_date' => 'date'];
+        return ['participation_start_date' => 'date', 'excluded_from_reports' => 'boolean'];
     }
 
     /** @return BelongsTo<LksPeriod, $this> */

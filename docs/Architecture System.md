@@ -2,6 +2,10 @@
 
 ## 1. Ringkasan arsitektur
 
+Pengecualian peserta nonaktif ditetapkan pada snapshot periode aktif dan diterapkan oleh kalkulator laporan bersama; catatan dan audit tetap tersimpan setelah penutupan.
+
+Admin dapat membatalkan pengecualian selama periode aktif dengan audit. Rekap pribadi memakai snapshot milik pengguna meskipun dikecualikan dari agregat; daftar peserta Admin menampilkan audit dan catatan untuk periode aktif maupun tertutup.
+
 LKS Santri Karya memakai arsitektur **modular monolith**: satu aplikasi Laravel, satu database PostgreSQL, dan satu deployment. Batas modul dibuat jelas di dalam kode agar aturan LKS tetap terpisah dari antarmuka dan pelaporan, tanpa membuat microservice yang belum diperlukan.
 
 ```mermaid

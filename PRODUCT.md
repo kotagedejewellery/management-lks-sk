@@ -30,10 +30,14 @@ LKS operates in recurring, generally monthly periods. A Santri Karya checks comp
 
 ## Capabilities and Constraints
 
+- Admin may exclude an inactive participant from an active period's aggregate reports with an audit reason. Participant and checklist records remain available; the exclusion stays effective after the period closes.
+- Admin may restore an excluded participant during the active period with an audit reason. Personal records remain accessible after account reactivation, while aggregate reports continue to respect the period exclusion. Admin can review daily records and exclusion history in active or closed periods.
+- A participant with exclusion or restoration history remains in the period roster to preserve its audit trail, even when they have no checklist records.
+
 - The first release includes login, personal LKS, history, role-scoped recaps, organization data, period settings, and activity settings.
 - The first release excludes gamification, AI, complex notifications, external integrations, multilevel approvals, rewards, and social features.
 - The approved calculation baseline is capped activity achievement and equal default weights. Each period stores final thresholds: Leader 90%, Staff Reguler 85%, and Staff Magang 75% by default.
-- The period report limits individual ranking cards to Staff; its gender report shows up to three highest and three lowest Staff separately for Ikhwan and Akhwat. Leader, department, and category period reports remain aggregate comparisons.
+- The period report limits individual ranking cards to Staff; its gender report shows up to three highest and three lowest Staff separately for Ikhwan and Akhwat. The Leader tab distinguishes team averages from a complete list of individual Leader scores; department and category reports remain aggregate comparisons.
 - Admin annual reporting keeps the organization summary and adds a closed-period snapshot matrix for Staff Ikhwan, Staff Akhwat, Leader, and Department. Each matrix row shows only periods in which the subject was present, its average across those periods, the period count, and its range-specific average rank; an absent period is never treated as zero. Participant rows name their most recent department within the selected range and can be searched locally by participant or department. Its CSV labels percentage columns with `(%)` and exports numeric values for spreadsheet analysis.
 - The Admin trend matrix for Department, Leader, gender, and LKS category presents up to six periods per window. Admin can move to the preceding or following window without changing the selected report period or follow-up cards; window order is stable even when periods share a start date. Missing participants remain `—`, while 0% remains an actual result. Leader, gender, and category cells also retain their participant count.
 - PDF LKS and rekap can be previewed before download using the same authorized export file. The first individual PDF generated for a closed period issues one reusable verification record; it never changes the period calculation or snapshot.

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Lks\ActivatePeriodRequest;
 use App\Http\Requests\Lks\AddPeriodParticipantRequest;
 use App\Models\LksPeriod;
+use App\Models\AuditLog;
 use App\Models\PeriodParticipantSnapshot;
 use App\Models\SantriProfile;
 use App\Services\PeriodActivationService;
@@ -59,7 +60,7 @@ class PeriodController extends Controller
         ]);
         $search = trim((string) ($filters['search'] ?? ''));
         $participants = $period->participants()
-            ->withCount('checklists')
+            ->with('user:id,is_active')->withCount('checklists')
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('participant_name_snapshot', 'ilike', "%{$search}%")
                     ->orWhere('department_name_snapshot', 'ilike', "%{$search}%")
@@ -76,6 +77,12 @@ class PeriodController extends Controller
             ->orderBy('participant_name_snapshot')
             ->paginate(25);
 
+        $audit = AuditLog::query()->with('actor:id,name')
+            ->where('auditable_type', (new PeriodParticipantSnapshot)->getMorphClass())
+            ->whereIn('auditable_id', collect($participants->items())->pluck('id'))
+            ->whereIn('event', ['period.participant_excluded', 'period.participant_restored'])
+            ->orderByDesc('created_at')->orderByDesc('id')->get()->groupBy('auditable_id');
+
         return response()->json(['data' => [
             'participants' => collect($participants->items())->map(fn (PeriodParticipantSnapshot $participant) => [
                 'id' => $participant->getKey(),
@@ -85,6 +92,12 @@ class PeriodController extends Controller
                 'team' => $participant->team_name_snapshot,
                 'participation_start_date' => $participant->participation_start_date->toDateString(),
                 'checklists_count' => $participant->checklists_count,
+                'excluded_from_reports' => $participant->excluded_from_reports,
+                'account_active' => (bool) $participant->user?->is_active,
+                'exclusion_history' => ($audit->get($participant->getKey()) ?? collect())->map(fn (AuditLog $entry): array => [
+                    'event' => $entry->event, 'reason' => $entry->reason,
+                    'actor' => optional($entry->actor)->name ?? 'Admin', 'created_at' => $entry->created_at?->toIso8601String(),
+                ])->values(),
             ])->values(),
             'pagination' => [
                 'current_page' => $participants->currentPage(),
@@ -93,6 +106,24 @@ class PeriodController extends Controller
                 'total' => $participants->total(),
             ],
         ]]);
+    }
+
+    public function excludeParticipant(Request $request, LksPeriod $period, PeriodParticipantSnapshot $participant, PeriodActivationService $service): Response
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $service->excludeParticipant($request->user(), $period, $participant, $data['reason']);
+
+        return response()->noContent();
+    }
+
+    public function restoreParticipant(Request $request, LksPeriod $period, PeriodParticipantSnapshot $participant, PeriodActivationService $service): Response
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $service->restoreParticipant($request->user(), $period, $participant, $data['reason']);
+
+        return response()->noContent();
     }
 
     public function removeParticipant(

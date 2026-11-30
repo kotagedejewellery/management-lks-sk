@@ -73,6 +73,8 @@ Pada login pertama, pengguna wajib mengganti password sementara. Setelah akun Le
 
 Gunakan **Edit** untuk memindahkan tim, mengubah level, atau menonaktifkan akun. Akun yang sudah masuk riwayat periode sebaiknya dinonaktifkan, bukan dihapus.
 
+Penonaktifan tidak otomatis mengubah laporan periode aktif. Untuk mengecualikan peserta nonaktif, buka detail periode aktif → **Peserta periode** → **Kecualikan dari perhitungan**, lalu isi alasan. Catatan tetap tersimpan. Bila pengecualian keliru, pilih **Sertakan kembali** dan isi alasan sebelum periode ditutup. Daftar peserta, riwayat pengecualian, dan catatan harian tetap dapat ditinjau setelah penutupan, tanpa mengubah laporan final.
+
 ## 4. Atur Aktivitas LKS dan aturan default
 
 Buka **Pengaturan → Aktivitas LKS**. Aktivitas di halaman ini adalah master atau aturan default untuk periode baru.

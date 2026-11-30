@@ -1,5 +1,9 @@
 # Dashboard reporting
 
+The Leader period tab separates team averages from a complete alphabetical list of individual Leader scores. Team copy states that the leader is included when assigned to their own group; individual rows show team, score, status and threshold without ranking.
+
+The period roster marks excluded participants, shows current account status and the audit history, and lets Admin review their daily records and individual PDF in active and closed periods. During an active period, exclusion and restoration require an audit reason; closed periods remain read-only. Deactivation copy explains that exclusion is a separate action.
+
 ## Typography and product identity
 
 The application uses **Manrope** as its only web UI typeface. Heading, navigation, form, data, and metric hierarchy comes from the existing size and weight scale (400â€“800), not from a second display font. Authentication and document-verification pages follow the same rule. PDF generation uses its built-in **DejaVu Sans** consistently; it stays self-contained and avoids remote-font rendering changes that could break the one-page LKS layout.
@@ -61,6 +65,8 @@ For Akhwat, the date rail provides **Kelola dispensasi menstruasi** in a focused
 On an active period's participant roster, search is paired with compact Departemen, Tim, status checklist, and Jenis LKS filters. Tim remains unavailable until its Departemen is chosen; all filtering and the existing pagination run on the server. The controls wrap into two columns and then one on narrow phones, with a visible Reset filter action only when a filter is active.
 
 Rekap and the Leader dashboard append **Mulai [tanggal]** only for members who joined after the period started, so a new member's partial-period score is not mistaken for a full-period score.
+
+The individual Leader report identifies participants included in the selected period report, uses the same completion labels as Rekap, and lets Admin open a participant's Rekap without losing the selected period. Participant drill-down clears conflicting Rekap filters.
 
 Every rekap period selector retains all periods available to its current role and scope: an active period first, followed by closed periods from newest to oldest. Native option groups distinguish **Periode aktif** from **Riwayat periode**. Choosing a closed period never removes the active period from that selector; if a selected period becomes unavailable, the view returns to the newest allowed period with an explanation.
 

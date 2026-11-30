@@ -60,6 +60,10 @@ Route::middleware(['auth', 'active-user'])->group(function () {
             ->name('periods.participants.store');
         Route::delete('periods/{period}/participants/{participant}', [PeriodController::class, 'removeParticipant'])
             ->name('periods.participants.destroy');
+        Route::post('periods/{period}/participants/{participant}/exclude', [PeriodController::class, 'excludeParticipant'])
+            ->name('periods.participants.exclude');
+        Route::post('periods/{period}/participants/{participant}/restore', [PeriodController::class, 'restoreParticipant'])
+            ->name('periods.participants.restore');
 
         Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('periods/{period}/participants/{participant}/checklists', [ChecklistController::class, 'correctionContext'])

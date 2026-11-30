@@ -164,7 +164,7 @@ Sistem menyediakan rekap terpisah dengan data minimum berikut.
 | Pengguna A | Tim A | Leader A | 92% | Tuntas |
 | Pengguna B | Tim A | Leader A | 78% | Belum Tuntas |
 
-Peringkat individu maksimal tiga capaian tertinggi dan tiga terendah hanya ditampilkan untuk peserta berlevel **Staff** pada laporan Ikhwan/Akhwat. Leader tidak masuk peringkat individu; laporan Leader, departemen, dan kategori menampilkan perbandingan agregat. Label kategori LKS (Reguler atau Magang) ditampilkan pada setiap peserta di peringkat.
+Peringkat individu maksimal tiga capaian tertinggi dan tiga terendah hanya ditampilkan untuk peserta berlevel **Staff** pada laporan Ikhwan/Akhwat. Laporan Leader memisahkan rata-rata tim per Leader dari daftar nilai pribadi seluruh peserta berlevel Leader, tanpa peringkat. Laporan departemen dan kategori menampilkan perbandingan agregat. Label kategori LKS (Reguler atau Magang) ditampilkan pada setiap peserta di peringkat.
 
 ### Rekap leader
 
@@ -229,6 +229,12 @@ Admin membuat periode
 | FR-18 | Riwayat pribadi menampilkan detail periode tertutup yang diizinkan, tanpa rekap atau CSV tahunan. Riwayat tim Leader dapat menampilkan ringkasan capaian anggota pada periode tertutup dalam tahun yang dipilih serta mengunduh CSV tim. Kolom persentase CSV tim dan matriks Admin diberi label `(%)` serta disimpan sebagai angka agar dapat dihitung ulang di spreadsheet. Dashboard Admin menampilkan rekap organisasi untuk periode tertutup berdasarkan rentang tanggal akhir periode yang dipilih, dengan jumlah periode, rata-rata tertimbang, akumulasi tuntas/belum tuntas per peserta-periode, unduh CSV, dan tautan ke Rekap periode yang sudah ada. Admin juga dapat membuka serta mencari matriks snapshot untuk Staff Ikhwan, Staff Akhwat, Leader, atau Departemen: setiap baris menampilkan nilai per periode yang diikuti, rata-rata, jumlah periode, dan peringkat rata-rata pada rentang terpilih; tanda — berarti subjek belum menjadi peserta pada periode itu, bukan nilai 0%. Baris peserta menampilkan departemen terakhir pada rentang tersebut dan jumlah periode tetap terlihat agar peringkat dapat ditafsirkan dengan tepat. |
 
 ## 14. Business rules
+
+Admin dapat mengecualikan akun nonaktif dari perhitungan agregat periode aktif dengan alasan audit. Snapshot dan checklist tetap tersimpan; pengecualian tetap berlaku setelah periode ditutup dan tidak mengubah periode lain.
+
+Admin dapat menyertakan kembali peserta yang dikecualikan selama periode masih aktif dengan alasan audit. Riwayat pengecualian, pelaku, alasan, dan catatan harian tersedia bagi Admin pada periode aktif maupun tertutup. Catatan pribadi tetap dapat dilihat saat akun diaktifkan kembali; laporan agregat tetap mengikuti status pengecualian snapshot.
+
+Peserta yang pernah dikecualikan atau disertakan kembali tetap tersimpan pada daftar peserta untuk menjaga riwayat audit, termasuk apabila belum memiliki checklist.
 
 | ID | Aturan |
 |---|---|

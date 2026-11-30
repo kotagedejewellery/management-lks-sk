@@ -87,6 +87,7 @@ class LksScoreCalculator
 
         return [
             'participant_id' => $participant->getKey(),
+            'excluded_from_reports' => (bool) $participant->excluded_from_reports,
             'user_id' => $participant->user_id,
             'name' => $participant->participant_name_snapshot,
             'gender' => $participant->gender_snapshot,
@@ -169,6 +170,9 @@ class LksScoreCalculator
             'periodActivities' => fn ($query) => $query->orderBy('sort_order'),
         ]);
         $participants = $period->participants()->with('menstruationDispensations')->orderBy('participant_name_snapshot');
+        if ($userId === null) {
+            $participants->where('excluded_from_reports', false);
+        }
         if ($leaderUserId !== null) {
             $participants
                 ->where('leader_user_id_snapshot', $leaderUserId)

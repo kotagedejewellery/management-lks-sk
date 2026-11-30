@@ -416,7 +416,7 @@ class OrganizationController extends Controller
             throw ValidationException::withMessages(['santri' => 'Akun Admin tidak dapat dihapus dari Pengaturan Santri Karya.']);
         }
         if (PeriodParticipantSnapshot::query()->where('user_id', $user->getKey())->exists()) {
-            throw ValidationException::withMessages(['santri' => 'Santri Karya yang sudah memiliki riwayat periode tidak dapat dihapus. Nonaktifkan akun ini sebagai gantinya.']);
+            throw ValidationException::withMessages(['santri' => 'Santri Karya yang sudah memiliki riwayat periode tidak dapat dihapus. Nonaktifkan akun, lalu kecualikan dari perhitungan pada Peserta periode aktif jika diperlukan.']);
         }
         if (Team::query()->where('leader_user_id', $user->getKey())->exists()) {
             throw ValidationException::withMessages(['santri' => 'Pilih Leader Tim pengganti sebelum menghapus akun ini.']);

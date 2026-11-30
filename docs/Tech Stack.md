@@ -2,6 +2,10 @@
 
 ## 1. Keputusan utama
 
+Pengecualian peserta tersimpan pada snapshot periode melalui migration forward-only; tidak menghapus akun atau checklist.
+
+Pembatalan pengecualian menggunakan transaksi dan audit pada periode aktif; daftar peserta memuat audit secara berkelompok untuk halaman peserta aktif dan tertutup.
+
 LKS Santri Karya dibangun sebagai aplikasi web **Laravel modular monolith**. Backend dan antarmuka berada dalam satu repositori serta satu deployment. Pendekatan ini sengaja dipilih untuk MVP internal: alur bisnis dan kontrol akses berada di satu tempat, deployment sederhana, dan tidak ada biaya koordinasi API/SPA terpisah.
 
 | Lapisan | Pilihan | Peran |

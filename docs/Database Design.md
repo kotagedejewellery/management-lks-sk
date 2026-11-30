@@ -2,6 +2,8 @@
 
 ## 1. Tujuan desain
 
+Snapshot peserta menyimpan `excluded_from_reports` dengan default false. Pengecualian mempertahankan peserta dan checklist, serta tercatat pada audit.
+
 Desain ini menyimpan checklist harian sebagai sumber kebenaran, lalu menghitung capaian dan rekap dari data tersebut. Struktur periode menyimpan snapshot peserta, aktivitas, target, dan organisasi agar laporan historis tidak berubah ketika data master diperbarui.
 
 Prinsip yang dipakai:

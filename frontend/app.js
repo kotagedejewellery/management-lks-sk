@@ -233,6 +233,11 @@ document.addEventListener('click', (event) => {
   const action = event.target.closest('[data-go]');
   if (action) {
     recapMemberFocus = action.dataset.go === 'recap' ? (action.dataset.recapMember ?? recapMemberFocus) : '';
+    if (action.dataset.go === 'recap' && action.dataset.recapMember) {
+      recapDepartmentFilter = '';
+      recapTeamFilter = '';
+      recapCategoryFilter = '';
+    }
     if (action.dataset.go === 'recap' && action.dataset.recapPeriodId) {
       openView('recap', { load: false });
       loadRecap(action.dataset.recapPeriodId);
@@ -900,7 +905,7 @@ function renderPersonalSummary(personal) {
   const grade = personal.grade ? `Predikat sementara ${escapeHtml(personal.grade)}` : 'Predikat belum terbentuk';
   const scoreBox = document.querySelector('.score-box');
   scoreBox.hidden = false;
-  scoreBox.innerHTML = `<span>Nilai sementara · LKS ${lksCategoryLabel(personal.category)}</span><strong>${score}</strong><small>${status} · ambang ${percentage(personal.passing_threshold)}</small><small>${grade}</small>`;
+  scoreBox.innerHTML = `<span>Nilai sementara · LKS ${lksCategoryLabel(personal.category)}</span><strong>${score}</strong><small>${status} · ambang ${percentage(personal.passing_threshold)}</small><small>${grade}</small>${personal.excluded_from_reports ? '<small>Catatan pribadi ini tidak termasuk perhitungan laporan periode. Hubungi Admin untuk perubahan.</small>' : ''}`;
 
   const jobLevel = viewer.identity?.level === 'leader' ? 'Leader' : viewer.identity?.level === 'staff' ? 'Staff' : null;
   const details = [
@@ -1461,6 +1466,18 @@ function renderReportBars(groups, label, dimension) {
   }).join('')}</div>`;
 }
 
+function renderLeaderIndividuals(participants, period) {
+  const leaders = participants.filter((participant) => participant.level === 'leader')
+    .slice().sort((left, right) => left.name.localeCompare(right.name, 'id'));
+  if (!leaders.length) return '<p class="empty-search">Tidak ada peserta Leader yang disertakan dalam laporan periode ini.</p>';
+  return `<div class="report-bar-list" role="list" aria-label="Capaian individu Leader">${leaders.map((leader) => {
+    const value = Math.min(Math.max(Number(leader.final_percentage) || 0, 0), 100);
+    const status = participantStatus(leader);
+    const label = status === 'belum_mulai' ? 'Belum mulai' : status === 'tuntas' ? 'Tuntas' : 'Belum tuntas';
+    return `<div role="listitem"><button class="report-bar-row report-bar-action" type="button" data-go="recap" data-recap-member="${escapeHtml(leader.participant_id)}" data-recap-period-id="${escapeHtml(period.id)}" aria-label="Buka rekap ${escapeHtml(leader.name)}"><span><strong>${escapeHtml(leader.name)}</strong><small>${escapeHtml(leader.team ?? 'Tanpa tim')} · ${label} · Ambang ${percentage(leader.passing_threshold)}</small></span><span class="report-bar-meter" role="progressbar" aria-label="Nilai pribadi ${escapeHtml(leader.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><i style="width:${value}%"></i></span><strong>${percentage(value)}</strong></button></div>`;
+  }).join('')}</div>`;
+}
+
 function renderParticipantRankings(rankings = {}) {
   const genderLabel = { ikhwan: 'Ikhwan', akhwat: 'Akhwat' };
   const list = (items) => `<ol>${items.map((participant) => `<li><button class="report-ranking-action" type="button" data-go="recap" data-recap-member="${escapeHtml(participant.participant_id)}" aria-label="Buka rekap ${escapeHtml(participant.name)}"><span>${escapeHtml(participant.name)}</span><strong>${percentage(participant.final_percentage)}</strong><small>${escapeHtml(genderLabel[participant.gender] ?? 'Tidak dicatat')} · ${escapeHtml(participant.team ?? participant.department ?? 'Tanpa tim')} · LKS ${lksCategoryLabel(lksCategory(participant))} · ${participantStatus(participant) === 'tuntas' ? 'Tuntas' : 'Belum tuntas'}</small></button></li>`).join('')}</ol>`;
@@ -1690,7 +1707,7 @@ function renderRecapViews() {
   const teamFilter = isLeader && !personalScope && teams.length > 1 ? `<label class="recap-filter-control recap-team-filter">Tim<select data-recap-team-select><option value="">Semua tim</option>${teams.map((team) => `<option value="${escapeHtml(team)}"${team === recapTeamFilter ? ' selected' : ''}>${escapeHtml(team)}</option>`).join('')}</select></label>` : '';
   const focusedParticipant = participants.find((participant) => participant.participant_id === recapMemberFocus);
   if (recapMemberFocus && !focusedParticipant) recapMemberFocus = '';
-  const focusNotice = focusedParticipant ? `<p class="recap-focus-note">Menampilkan ${escapeHtml(focusedParticipant.name)} dari ringkasan dashboard. <button class="text-button" type="button" data-clear-recap-member>Tampilkan semua</button></p>` : '';
+  const focusNotice = focusedParticipant ? `<p class="recap-focus-note">Menampilkan ${escapeHtml(focusedParticipant.name)}. <button class="text-button" type="button" data-clear-recap-member>Tampilkan semua</button></p>` : '';
   const recapSummary = recapSummaryMarkup(period, participants, personalScope, recapCategoryFilter);
   const title = isAdmin ? 'Perkembangan anggota' : personalScope ? 'Rekap Saya' : 'Perkembangan tim';
   const description = personalScope
@@ -1723,10 +1740,13 @@ function renderRecapViews() {
   const reportLabel = reportDimensionLabel(selectedReportDimension);
   const tabs = ['department', 'leader', 'gender', 'category'].map((dimension) => `<button class="report-tab${selectedReportDimension === dimension ? ' is-active' : ''}" type="button" role="tab" aria-selected="${selectedReportDimension === dimension}" data-report-dimension="${dimension}">${reportDimensionLabel(dimension)}</button>`).join('');
   const rankings = selectedReportDimension === 'gender' ? renderParticipantRankings(recapData.rankings) : '';
+  const leaderIndividuals = selectedReportDimension === 'leader' ? `<section class="report-trend" aria-labelledby="leader-individual-title"><div class="section-head"><div><h2 id="leader-individual-title">Capaian individu Leader</h2><p>Nilai LKS pribadi peserta berlevel Leader yang disertakan dalam laporan periode ini. Pilih nama untuk membuka rekap.</p></div></div>${renderLeaderIndividuals(participants, period)}</section>` : '';
+  const reportHeading = selectedReportDimension === 'leader' ? 'Capaian tim per Leader' : `Capaian ${reportLabel}`;
+  const reportExplanation = selectedReportDimension === 'leader' ? 'Rata-rata peserta pada kelompok Leader, termasuk Leader apabila tercatat di kelompoknya.' : 'Rata-rata nilai akhir per kelompok.';
   const reportPeriodDescription = period.status === 'closed'
     ? `${period.name} · Hasil akhir periode yang sudah ditutup. Pilih tab untuk membandingkan kelompok.`
     : `${period.name} · Capaian sementara yang tercatat hingga hari ini. Pilih tab untuk membandingkan kelompok.`;
-  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head"><div><h2>Capaian ${escapeHtml(reportLabel)}</h2><p>Rata-rata nilai akhir per kelompok.</p></div></div>${renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
+  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div></div>${renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${leaderIndividuals}${rankings}${renderReportTrend(selectedReportDimension)}`;
 }
 
 async function loadRecap(periodId = '', { showProgress = true, scope = viewer?.roles?.includes('leader') ? recapScope : 'personal' } = {}) {
@@ -2710,7 +2730,15 @@ function renderAdminView(name) {
     const holidays = period.holiday_snapshots ?? [];
     const missingSignatories = ['general_manager', 'kabid_pengembangan_spiritual'].filter((role) => !(documentSignatoriesData ?? []).some((signatory) => signatory.role === role && signatory.name));
     const leaderlessTeams = teams.filter((team) => team.is_active && Number(team.active_santri_profiles_count) > 0 && !team.leader_user_id);
-    const participantRows = participantData.participants.map((participant) => `<div class="admin-record-row participant-record-row" role="row"><span role="cell"><strong>${escapeHtml(participant.name)}</strong><small>Mulai ${escapeHtml(formatDate(participant.participation_start_date, true))}</small></span><span role="cell">${escapeHtml(participant.team ?? 'Tanpa tim')}<small>${escapeHtml(participant.department ?? 'Tanpa departemen')}</small></span><span role="cell">${participant.checklists_count ? `${participant.checklists_count} checklist tercatat` : 'Belum ada checklist'}</span><span role="cell">${participant.checklists_count ? '<small>Riwayat tercatat</small>' : `<button class="text-button organization-row-action organization-archive-action" type="button" data-remove-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}" data-participant-name="${escapeHtml(participant.name)}">Keluarkan</button>`}</span></div>`).join('');
+    const participantRows = participantData.participants.map((participant) => {
+      const history = (participant.exclusion_history ?? []).map((entry) => `<li>${entry.event === 'period.participant_excluded' ? 'Dikecualikan' : 'Disertakan kembali'} ? ${escapeHtml(entry.actor)} ? ${escapeHtml(formatDateTime(entry.created_at))}<small>${escapeHtml(entry.reason ?? '')}</small></li>`).join('');
+      const audit = history ? `<details><summary>Riwayat pengecualian</summary><ul>${history}</ul></details>` : '';
+      const review = `<button class="text-button organization-row-action" type="button" data-review-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}">Lihat catatan harian</button><a class="text-button organization-row-action" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}/participants/${encodeURIComponent(participant.id)}" data-export-pdf>Preview catatan PDF</a>`;
+      const change = period.status !== 'active' ? '' : participant.excluded_from_reports
+        ? `<button class="text-button organization-row-action" type="button" data-restore-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}" data-participant-name="${escapeHtml(participant.name)}">Sertakan kembali</button>`
+        : `<button class="text-button organization-row-action" type="button" data-exclude-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}" data-participant-name="${escapeHtml(participant.name)}">Kecualikan dari perhitungan</button>${participant.checklists_count ? '' : `<button class="text-button organization-row-action organization-archive-action" type="button" data-remove-period-participant="${escapeHtml(participant.id)}" data-period-id="${escapeHtml(period.id)}" data-participant-name="${escapeHtml(participant.name)}">Keluarkan</button>`}`;
+      return `<div class="admin-record-row participant-record-row" role="row"><span role="cell"><strong>${escapeHtml(participant.name)}</strong><small>Mulai ${escapeHtml(formatDate(participant.participation_start_date, true))} ? Akun saat ini ${participant.account_active ? 'aktif' : 'nonaktif'}</small></span><span role="cell">${escapeHtml(participant.team ?? 'Tanpa tim')}<small>${escapeHtml(participant.department ?? 'Tanpa departemen')}</small></span><span role="cell">${participant.checklists_count ? `${participant.checklists_count} checklist tercatat` : 'Belum ada checklist'}${participant.excluded_from_reports ? '<small>Dikecualikan dari perhitungan</small>' : ''}${audit}</span><span role="cell">${review}${change}</span></div>`;
+    }).join('');
     const activityRows = activities.map((activity) => `<li class="period-activity-row"><div class="period-activity-name"><strong>${escapeHtml(activity.activity_name_snapshot)}</strong><small>${escapeHtml(activity.activity_code_snapshot ?? '')}</small></div>${periodCategoryRules(activity, false)}${periodCategoryRules(activity, true)}<div class="period-activity-actions">${period.status === 'active' ? `<button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="regular">Edit aturan Reguler</button><button class="text-button organization-row-action" type="button" data-edit-period-rule="${escapeHtml(activity.id)}" data-rule-category="magang">Edit aturan Magang</button>` : ''}<button class="text-button organization-row-action" type="button" data-rule-history="${escapeHtml(activity.id)}" data-period-id="${escapeHtml(period.id)}" aria-label="Riwayat perubahan ${escapeHtml(activity.activity_name_snapshot)}" aria-expanded="false" aria-controls="period-rule-history-${escapeHtml(activity.id)}">Riwayat perubahan</button></div><div class="period-activity-history" id="period-rule-history-${escapeHtml(activity.id)}" data-rule-history-result aria-live="polite"></div></li>`).join('');
     const holidayRows = holidays.map((holiday) => `<div class="admin-record-row period-holiday-record-row" role="row"><span role="cell"><strong>${escapeHtml(formatDate(holiday.holiday_date, true))}</strong></span><span role="cell">${escapeHtml(holiday.name)}</span><span role="cell">${holiday.type === 'collective_leave' ? 'Cuti bersama' : 'Tanggal merah'}<small>Checklist opsional · tidak dinilai</small></span><span role="cell">${period.status === 'draft' ? `<button class="text-button organization-row-action" type="button" data-delete-period-holiday="${escapeHtml(holiday.id)}" data-period-id="${escapeHtml(period.id)}" data-holiday-name="${escapeHtml(holiday.name)}">Hapus</button>` : '<small>Terkunci</small>'}</span></div>`).join('');
     const recordingAction = period.recording_enabled
@@ -2727,8 +2755,8 @@ function renderAdminView(name) {
       : '';
     const legacyMagangActivities = period.status !== 'closed' ? activities.filter((activity) => !ruleList(activity.magang_applicable_levels_list ?? activity.magang_applicable_levels, ['leader', 'staff']).includes('staff')) : [];
     const legacyMagangWarning = legacyMagangActivities.length ? `<p class="admin-context-note"><strong>Aturan Magang lama perlu ditinjau:</strong> ${legacyMagangActivities.map((activity) => escapeHtml(activity.activity_name_snapshot)).join(', ')} belum mencakup Staff. ${period.status === 'draft' ? 'Gunakan Kelola aktivitas untuk meninjau aturan pada draft ini.' : 'Gunakan Edit aturan Magang untuk meninjau dan mengoreksi aturan periode aktif ini bila diperlukan.'}</p>` : '';
-    const participantSection = period.status === 'active'
-      ? `<section class="admin-record-section period-participant-section" aria-labelledby="participant-list-title"><div class="organization-section-head"><div><h3 id="participant-list-title">Peserta periode</h3><p>${hasParticipantFilters ? `${participantMeta.total} peserta ditemukan pada ${escapeHtml(period.name)}.` : `${participantMeta.total} peserta terdaftar pada ${escapeHtml(period.name)}.`}</p></div><button class="primary-button" type="button" data-open-admin-modal="participant" data-period-id="${escapeHtml(period.id)}">Tambah peserta</button></div><p class="admin-context-note">Peserta baru dapat mencatat sejak dimasukkan. Peserta tanpa checklist masih dapat dikeluarkan.</p><form class="admin-list-search participant-filter-form" data-admin-list-search="participants"><label class="sr-only" for="participant-search">Cari peserta periode</label><input id="participant-search" name="search" value="${escapeHtml(participantFilters.search)}" placeholder="Cari nama, tim, atau departemen" autocomplete="off"><label><span class="sr-only">Departemen</span><select name="department_id" data-participant-filter="department"><option value="">Semua departemen</option>${departmentOptions.map((department) => `<option value="${escapeHtml(department.id)}"${department.id === participantFilters.departmentId ? ' selected' : ''}>${escapeHtml(department.name)}</option>`).join('')}</select></label><label><span class="sr-only">Tim</span><select name="team_id" data-participant-filter="team"${participantFilters.departmentId ? '' : ' disabled'}>${participantFilters.departmentId ? `<option value="">Semua tim</option>${participantTeams.map((team) => `<option value="${escapeHtml(team.id)}"${team.id === participantFilters.teamId ? ' selected' : ''}>${escapeHtml(team.name)}</option>`).join('')}` : '<option value="">Pilih departemen terlebih dahulu</option>'}</select></label><label><span class="sr-only">Status checklist</span><select name="checklist_status" data-participant-filter="checklist-status"><option value="">Semua checklist</option><option value="none"${participantFilters.checklistStatus === 'none' ? ' selected' : ''}>Belum ada checklist</option><option value="recorded"${participantFilters.checklistStatus === 'recorded' ? ' selected' : ''}>Sudah memiliki checklist</option></select></label><label><span class="sr-only">Jenis LKS</span><select name="category" data-participant-filter="category"><option value="">Semua jenis LKS</option><option value="regular"${participantFilters.category === 'regular' ? ' selected' : ''}>Reguler</option><option value="magang"${participantFilters.category === 'magang' ? ' selected' : ''}>Magang</option></select></label>${hasParticipantFilters ? '<button class="text-button" type="button" data-reset-participant-filters>Reset filter</button>' : ''}</form>${participantData.participants.length ? `<div class="admin-record-table participant-record-table" role="table" aria-label="Peserta ${escapeHtml(period.name)}"><div class="admin-record-head" role="row"><span role="columnheader">Santri Karya</span><span role="columnheader">Penempatan</span><span role="columnheader">Checklist</span><span role="columnheader">Aksi</span></div>${participantRows}</div>${paginationControls(participantMeta, 'participants')}` : `<p class="admin-empty">${hasParticipantFilters ? 'Tidak ada peserta yang sesuai dengan filter. Ubah atau reset filter untuk melihat data lain.' : 'Belum ada peserta pada periode ini.'}</p>`}</section>`
+    const participantSection = period.status !== 'draft'
+      ? `<section class="admin-record-section period-participant-section" aria-labelledby="participant-list-title"><div class="organization-section-head"><div><h3 id="participant-list-title">Peserta periode</h3><p>${hasParticipantFilters ? `${participantMeta.total} peserta ditemukan pada ${escapeHtml(period.name)}.` : `${participantMeta.total} peserta terdaftar pada ${escapeHtml(period.name)}.`}</p></div>${period.status === 'active' ? `<button class="primary-button" type="button" data-open-admin-modal="participant" data-period-id="${escapeHtml(period.id)}">Tambah peserta</button>` : ''}</div><p class="admin-context-note">${period.status === 'active' ? 'Akun nonaktif tetap dihitung sampai dikecualikan di sini. Peserta tanpa checklist dapat dikeluarkan.' : 'Periode ditutup; catatan dan riwayat pengecualian hanya dapat dilihat.'}</p><form class="admin-list-search participant-filter-form" data-admin-list-search="participants"><label class="sr-only" for="participant-search">Cari peserta periode</label><input id="participant-search" name="search" value="${escapeHtml(participantFilters.search)}" placeholder="Cari nama, tim, atau departemen" autocomplete="off"><label><span class="sr-only">Departemen</span><select name="department_id" data-participant-filter="department"><option value="">Semua departemen</option>${departmentOptions.map((department) => `<option value="${escapeHtml(department.id)}"${department.id === participantFilters.departmentId ? ' selected' : ''}>${escapeHtml(department.name)}</option>`).join('')}</select></label><label><span class="sr-only">Tim</span><select name="team_id" data-participant-filter="team"${participantFilters.departmentId ? '' : ' disabled'}>${participantFilters.departmentId ? `<option value="">Semua tim</option>${participantTeams.map((team) => `<option value="${escapeHtml(team.id)}"${team.id === participantFilters.teamId ? ' selected' : ''}>${escapeHtml(team.name)}</option>`).join('')}` : '<option value="">Pilih departemen terlebih dahulu</option>'}</select></label><label><span class="sr-only">Status checklist</span><select name="checklist_status" data-participant-filter="checklist-status"><option value="">Semua checklist</option><option value="none"${participantFilters.checklistStatus === 'none' ? ' selected' : ''}>Belum ada checklist</option><option value="recorded"${participantFilters.checklistStatus === 'recorded' ? ' selected' : ''}>Sudah memiliki checklist</option></select></label><label><span class="sr-only">Jenis LKS</span><select name="category" data-participant-filter="category"><option value="">Semua jenis LKS</option><option value="regular"${participantFilters.category === 'regular' ? ' selected' : ''}>Reguler</option><option value="magang"${participantFilters.category === 'magang' ? ' selected' : ''}>Magang</option></select></label>${hasParticipantFilters ? '<button class="text-button" type="button" data-reset-participant-filters>Reset filter</button>' : ''}</form>${participantData.participants.length ? `<div class="admin-record-table participant-record-table" role="table" aria-label="Peserta ${escapeHtml(period.name)}"><div class="admin-record-head" role="row"><span role="columnheader">Santri Karya</span><span role="columnheader">Penempatan</span><span role="columnheader">Checklist</span><span role="columnheader">Aksi</span></div>${participantRows}</div>${paginationControls(participantMeta, 'participants')}` : `<p class="admin-empty">${hasParticipantFilters ? 'Tidak ada peserta yang sesuai dengan filter. Ubah atau reset filter untuk melihat data lain.' : 'Belum ada peserta pada periode ini.'}</p>`}</section>`
       : '';
     const holidayActions = period.status === 'draft' ? `<button class="primary-button" type="button" data-open-admin-modal="period-holiday" data-period-id="${escapeHtml(period.id)}">Tambah hari libur</button><button class="text-button admin-add-team" type="button" data-open-admin-modal="period-holiday-import" data-period-id="${escapeHtml(period.id)}">Impor daftar</button><button class="text-button admin-add-team" type="button" data-import-period-calendar="${escapeHtml(period.id)}">Salin ulang kalender kerja</button>` : '';
     const holidaySection = `<section class="admin-record-section period-holiday-section" aria-labelledby="period-holiday-title"><div class="organization-section-head"><div><h3 id="period-holiday-title">Hari efektif dan libur</h3><p>${period.status === 'draft' ? 'Hari libur Kalender Kerja dalam rentang periode disalin otomatis saat draft dibuat. Gunakan Salin ulang kalender kerja bila kalender diperbarui.' : 'Snapshot hari libur periode ini sudah terkunci untuk menjaga perhitungan.'}</p></div>${holidayActions}</div>${holidays.length ? `<div class="admin-record-table period-holiday-record-table" role="table" aria-label="Hari efektif dan libur ${escapeHtml(period.name)}"><div class="admin-record-head" role="row"><span role="columnheader">Tanggal</span><span role="columnheader">Keterangan</span><span role="columnheader">Dampak</span><span role="columnheader">Aksi</span></div>${holidayRows}</div>` : `<p class="admin-empty">${period.status === 'draft' ? 'Belum ada hari libur dalam rentang periode ini. Tambahkan secara manual atau salin ulang Kalender Kerja setelah tanggal referensinya tersedia.' : 'Tidak ada hari libur yang dicatat pada periode ini.'}</p>`}</section>`;
@@ -2848,7 +2876,7 @@ async function loadAdminView(name, { dataOnly = false } = {}) {
     if (signatoriesPayload) documentSignatoriesData = signatoriesPayload.data;
     if (name === 'period-detail') {
       const period = (configurationPayload?.data?.period_options ?? []).find((item) => item.id === selectedPeriodId);
-      if (period?.status === 'active') {
+      if (period && period.status !== 'draft') {
         const participantFilters = adminListState.participants;
         const participantQuery = new URLSearchParams({ search: participantFilters.search, page: String(participantFilters.page) });
         if (participantFilters.departmentId) participantQuery.set('department_id', participantFilters.departmentId);
@@ -3015,7 +3043,7 @@ async function submitAdminForm(form) {
     if (!confirmed) return;
   }
   if (type === 'santri-edit' && payload.status === 'inactive') {
-    const confirmed = await confirmAction({ title: 'Nonaktifkan akun ini?', message: 'Santri Karya tidak dapat masuk atau dipilih untuk penempatan baru. Data periode yang sudah tersimpan tetap utuh.', confirmLabel: 'Nonaktifkan akun', tone: 'danger' });
+    const confirmed = await confirmAction({ title: 'Nonaktifkan akun ini?', message: 'Santri Karya tidak dapat masuk atau dipilih untuk penempatan baru. Untuk menghapusnya dari perhitungan periode aktif, kecualikan peserta pada halaman Periode LKS. Data tetap tersimpan.', confirmLabel: 'Nonaktifkan akun', tone: 'danger' });
     if (!confirmed) return;
   }
   if (type === 'santri-password-reset') {
@@ -3101,6 +3129,24 @@ async function submitBulkChecklistForm(form) {
     markBulkChecklistInvalidDates(form, error.fieldErrors);
   } finally {
     setFormBusy(form, false);
+  }
+}
+
+async function reviewParticipantRecord(periodId, participantId, date) {
+  const period = periodOptions.find((item) => item.id === periodId);
+  if (!period) return;
+  const selectedDate = date || [todayIso(), dateInputValue(period.end_date)].sort()[0];
+  if (!adminFormDialog.open) adminFormDialog.showModal();
+  adminFormDialogContent.innerHTML = '<div class="admin-modal-form"><p>Memuat catatan…</p></div>';
+  try {
+    const response = await fetch(`${apiBase}/admin/periods/${encodeURIComponent(periodId)}/participants/${encodeURIComponent(participantId)}/checklists?date=${encodeURIComponent(selectedDate)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (!response.ok) throw new Error(await apiError(response));
+    const context = (await response.json()).data;
+    const rows = context.activities.map((activity) => `<li><strong>${escapeHtml(activity.name)}</strong> · ${activity.is_completed ? 'Tercatat selesai' : 'Belum dicatat'}</li>`).join('');
+    adminFormDialogContent.innerHTML = `<div class="admin-modal-form"><div class="admin-modal-heading"><div><h2 id="admin-form-dialog-title">Catatan harian</h2><p>${escapeHtml(context.participant.name)} · ${escapeHtml(period.name)}</p></div><button class="text-button" type="button" data-close-admin-modal>Tutup</button></div><label>Tanggal pencatatan<input type="date" data-review-participant-date data-period-id="${escapeHtml(periodId)}" data-participant-id="${escapeHtml(participantId)}" min="${escapeHtml(context.minimum_date)}" max="${escapeHtml(context.maximum_date)}" value="${escapeHtml(context.date)}"></label><p>Catatan ini hanya dapat dilihat.</p><ul>${rows || '<li>Tidak ada aktivitas pada tanggal ini.</li>'}</ul></div>`;
+    adminFormDialogContent.querySelector('[data-review-participant-date]')?.focus();
+  } catch (error) {
+    adminFormDialogContent.innerHTML = `<div class="admin-modal-form"><div class="admin-modal-heading"><h2 id="admin-form-dialog-title">Catatan belum dapat dimuat</h2><button class="text-button" type="button" data-close-admin-modal>Tutup</button></div><p role="alert">${escapeHtml(error.message || 'Coba lagi.')}</p></div>`;
   }
 }
 
@@ -3611,6 +3657,11 @@ document.addEventListener('click', (event) => {
   if (correction) openChecklistCorrection(correction.dataset.openChecklistCorrection);
 });
 document.addEventListener('change', async (event) => {
+  if (event.target.matches('[data-review-participant-date]')) {
+    const field = event.target;
+    if (field.value && field.checkValidity()) await reviewParticipantRecord(field.dataset.periodId, field.dataset.participantId, field.value);
+    return;
+  }
   if (!event.target.matches('input[data-correction-date]')) return;
   const dateField = event.target;
   const previousDate = dateField.dataset.loadedDate ?? dateField.value;
@@ -3654,6 +3705,42 @@ document.addEventListener('click', async (event) => {
     activePeriodParticipants = null;
     openView('period-detail');
     return;
+  }
+  const participantExclusion = event.target.closest('[data-exclude-period-participant]');
+  if (participantExclusion) {
+    const reason = window.prompt(`Alasan mengecualikan ${participantExclusion.dataset.participantName} dari perhitungan periode ini (akun harus nonaktif):`);
+    if (reason === null) return;
+    if (!reason.trim()) return showToast('Alasan pengecualian wajib diisi.', 'error');
+    const confirmed = await confirmAction({ title: 'Kecualikan dari perhitungan?', message: 'Peserta tidak akan dihitung pada laporan periode ini. Akun dan seluruh catatan tetap tersimpan.', confirmLabel: 'Kecualikan peserta', tone: 'danger' });
+    if (!confirmed) return;
+    setButtonBusy(participantExclusion, true, 'Menyimpan…');
+    try {
+      const response = await fetch(`${apiBase}/periods/${participantExclusion.dataset.periodId}/participants/${participantExclusion.dataset.excludePeriodParticipant}/exclude`, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) }, body: JSON.stringify({ reason: reason.trim() }) });
+      if (!response.ok) throw new Error(await apiError(response));
+      showToast('Peserta dikecualikan dari perhitungan periode.');
+      activePeriodParticipants = null;
+      if (recapData?.period?.id === participantExclusion.dataset.periodId) void loadRecap(recapData.period.id, { showProgress: false });
+      return loadAdminView('period-detail', { dataOnly: true });
+    } catch (error) { showToast(error.message || 'Peserta belum dapat dikecualikan.', 'error'); } finally { setButtonBusy(participantExclusion, false); }
+  }
+  const participantReview = event.target.closest('[data-review-period-participant]');
+  if (participantReview) return reviewParticipantRecord(participantReview.dataset.periodId, participantReview.dataset.reviewPeriodParticipant);
+  const participantRestore = event.target.closest('[data-restore-period-participant]');
+  if (participantRestore) {
+    const reason = window.prompt(`Alasan menyertakan kembali ${participantRestore.dataset.participantName} dalam perhitungan:`);
+    if (reason === null) return;
+    if (!reason.trim()) return showToast('Alasan wajib diisi.', 'error');
+    const confirmed = await confirmAction({ title: 'Sertakan kembali?', message: 'Nilai peserta akan kembali memengaruhi laporan periode ini. Akun tetap mengikuti statusnya saat ini.', confirmLabel: 'Sertakan kembali' });
+    if (!confirmed) return;
+    setButtonBusy(participantRestore, true, 'Menyimpan…');
+    try {
+      const response = await fetch(`${apiBase}/periods/${encodeURIComponent(participantRestore.dataset.periodId)}/participants/${encodeURIComponent(participantRestore.dataset.restorePeriodParticipant)}/restore`, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) }, body: JSON.stringify({ reason: reason.trim() }) });
+      if (!response.ok) throw new Error(await apiError(response));
+      showToast('Peserta disertakan kembali dalam perhitungan.');
+      activePeriodParticipants = null;
+      if (recapData?.period?.id === participantRestore.dataset.periodId) void loadRecap(recapData.period.id, { showProgress: false });
+      return loadAdminView('period-detail', { dataOnly: true });
+    } catch (error) { showToast(error.message || 'Peserta belum dapat disertakan kembali.', 'error'); } finally { setButtonBusy(participantRestore, false); }
   }
   const participantRemoval = event.target.closest('[data-remove-period-participant]');
   if (participantRemoval) {
