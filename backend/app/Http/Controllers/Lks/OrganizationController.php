@@ -405,6 +405,26 @@ class OrganizationController extends Controller
         return response()->json(['data' => ['must_change_password' => true]]);
     }
 
+    public function santriDeletionPreview(Request $request, User $user): JsonResponse
+    {
+        $this->ensureAdmin($request);
+        abort_unless(SantriProfile::query()->where('user_id', $user->getKey())->exists(), 404);
+        abort_if($user->getKey() === $request->user()->getKey() || $user->isAdmin(), 403);
+
+        $participants = PeriodParticipantSnapshot::query()->where('user_id', $user->getKey())->select('id');
+
+        return response()->json(['data' => [
+            'period_count' => (clone $participants)->count(),
+            'checklist_count' => DB::table('lks_checklists')->whereIn('period_participant_id', clone $participants)->count(),
+            'dispensation_count' => DB::table('period_menstruation_dispensations')->whereIn('period_participant_id', clone $participants)->count(),
+            'verification_count' => DB::table('lks_document_verifications')->whereIn('participant_id', clone $participants)->count(),
+            'leads_team' => Team::query()->where('leader_user_id', $user->getKey())->exists(),
+            'member_snapshot_count' => PeriodParticipantSnapshot::query()->where('leader_user_id_snapshot', $user->getKey())->where('user_id', '!=', $user->getKey())->count(),
+            'other_checklist_recording_count' => DB::table('lks_checklists')->where('recorded_by_user_id', $user->getKey())->whereNotIn('period_participant_id', clone $participants)->count(),
+            'other_dispensation_recording_count' => DB::table('period_menstruation_dispensations')->where('recorded_by_user_id', $user->getKey())->whereNotIn('period_participant_id', clone $participants)->count(),
+        ]]);
+    }
+
     public function destroySantri(Request $request, User $user): Response
     {
         $this->ensureAdmin($request);
@@ -415,18 +435,63 @@ class OrganizationController extends Controller
         if ($user->getKey() === $request->user()->getKey() || $user->isAdmin()) {
             throw ValidationException::withMessages(['santri' => 'Akun Admin tidak dapat dihapus dari Pengaturan Santri Karya.']);
         }
-        if (PeriodParticipantSnapshot::query()->where('user_id', $user->getKey())->exists()) {
-            throw ValidationException::withMessages(['santri' => 'Santri Karya yang sudah memiliki riwayat periode tidak dapat dihapus. Nonaktifkan akun, lalu kecualikan dari perhitungan pada Peserta periode aktif jika diperlukan.']);
+        $data = $request->validate(['confirmation' => ['required', 'string'], 'reason' => ['required', Rule::in(['Keluar perusahaan', 'Kesalahan data', 'Lainnya'])]]);
+        if ($data['confirmation'] !== $user->email) {
+            throw ValidationException::withMessages(['confirmation' => 'Email konfirmasi tidak sesuai.']);
         }
-        if (Team::query()->where('leader_user_id', $user->getKey())->exists()) {
-            throw ValidationException::withMessages(['santri' => 'Pilih Leader Tim pengganti sebelum menghapus akun ini.']);
-        }
-
-        $before = ['user_id' => $user->getKey(), 'name' => $user->name, 'email' => $user->email];
-        DB::transaction(function () use ($request, $profile, $user, $before): void {
-            AuditLog::create(['actor_user_id' => $request->user()->getKey(), 'event' => 'santri.deleted', 'auditable_type' => $profile->getMorphClass(), 'auditable_id' => $profile->getKey(), 'before_data' => $before]);
+        DB::transaction(function () use ($request, $user, $data): void {
+            $periodIds = PeriodParticipantSnapshot::query()->where('user_id', $user->getKey())->orderBy('period_id')->pluck('period_id');
+            \App\Models\LksPeriod::query()->whereIn('id', $periodIds)->orderBy('id')->lockForUpdate()->get();
+            $participantIds = PeriodParticipantSnapshot::query()->where('user_id', $user->getKey())->orderBy('id')->lockForUpdate()->pluck('id');
+            $user = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            if (Team::query()->where('leader_user_id', $user->getKey())->exists()) {
+                throw ValidationException::withMessages(['santri' => 'Pilih Leader Tim pengganti sebelum menghapus akun ini.']);
+            }
+            $checklistIds = DB::table('lks_checklists')->whereIn('period_participant_id', $participantIds)->pluck('id');
+            $dispensationIds = DB::table('period_menstruation_dispensations')->whereIn('period_participant_id', $participantIds)->pluck('id');
+            $types = [User::class => [$user->getKey()], SantriProfile::class => [$user->getKey()], PeriodParticipantSnapshot::class => $participantIds, \App\Models\LksChecklist::class => $checklistIds, \App\Models\PeriodMenstruationDispensation::class => $dispensationIds];
+            foreach ($types as $type => $ids) {
+                AuditLog::query()->where('auditable_type', (new $type)->getMorphClass())->whereIn('auditable_id', $ids)->delete();
+            }
+            AuditLog::query()->where('auditable_type', (new \App\Models\PeriodMenstruationDispensation)->getMorphClass())
+                ->where(function ($query) use ($participantIds) {
+                    $query->whereIn('before_data->period_participant_id', $participantIds)->orWhereIn('after_data->period_participant_id', $participantIds);
+                })->delete();
+            AuditLog::query()->where('event', 'team.leader_changed')->where(function ($query) use ($user) {
+                $query->where('before_data->leader_user_id', $user->getKey())->orWhere('after_data->leader_user_id', $user->getKey());
+            })->get()->each(function (AuditLog $entry) use ($user): void {
+                foreach (['before_data', 'after_data'] as $field) {
+                    $value = $entry->{$field};
+                    if (is_array($value) && ($value['leader_user_id'] ?? null) === $user->getKey()) {
+                        $value['leader_user_id'] = null;
+                        $entry->{$field} = $value;
+                    }
+                }
+                $entry->save();
+            });
+            AuditLog::query()->where('auditable_type', (new \App\Models\LksChecklist)->getMorphClass())->where(function ($query) use ($user) {
+                $query->where('before_data->recorded_by_user_id', $user->getKey())->orWhere('after_data->recorded_by_user_id', $user->getKey());
+            })->get()->each(function (AuditLog $entry) use ($user): void {
+                foreach (['before_data', 'after_data'] as $field) {
+                    $value = $entry->{$field};
+                    if (is_array($value) && ($value['recorded_by_user_id'] ?? null) === $user->getKey()) {
+                        $value['recorded_by_user_id'] = null;
+                        $entry->{$field} = $value;
+                    }
+                }
+                $entry->save();
+            });
+            DB::table('lks_checklists')->where('recorded_by_user_id', $user->getKey())->whereNotIn('period_participant_id', $participantIds)->update(['recorded_by_user_id' => null]);
+            DB::table('period_menstruation_dispensations')->where('recorded_by_user_id', $user->getKey())->whereNotIn('period_participant_id', $participantIds)->update(['recorded_by_user_id' => null]);
+            DB::table('period_participant_snapshots')->where('leader_user_id_snapshot', $user->getKey())->where('user_id', '!=', $user->getKey())->update(['leader_user_id_snapshot' => null, 'leader_name_snapshot' => null]);
+            DB::table('lks_checklists')->whereIn('period_participant_id', $participantIds)->delete();
+            DB::table('period_menstruation_dispensations')->whereIn('period_participant_id', $participantIds)->delete();
+            DB::table('period_participant_snapshots')->whereIn('id', $participantIds)->delete();
+            DB::table('sessions')->where('user_id', $user->getKey())->delete();
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             $user->delete();
-        });
+            AuditLog::create(['actor_user_id' => $request->user()->getKey(), 'event' => 'santri.deleted', 'auditable_type' => 'account_deletion', 'auditable_id' => Str::uuid(), 'reason' => $data['reason'], 'after_data' => ['period_count' => $participantIds->count(), 'checklist_count' => $checklistIds->count(), 'dispensation_count' => $dispensationIds->count()]]);
+        }, 3);
 
         return response()->noContent();
     }

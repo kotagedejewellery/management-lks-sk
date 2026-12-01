@@ -157,6 +157,11 @@ class RecapController extends Controller
                     'groups' => [
                         'department' => $this->groupSummary($scores, 'department')->values(),
                         'leader' => $this->groupSummary($scores, 'leader')->values(),
+                        'leader_individual' => $scores->filter(fn (array $score): bool => $score['level'] === 'leader')
+                            ->map(fn (array $score): array => [
+                                'id' => $score['user_id'], 'name' => $score['name'],
+                                'average_percentage' => $score['final_percentage'], 'participant_count' => 1,
+                            ])->values(),
                         'gender' => $this->groupSummary($scores, 'gender')->values(),
                         'category' => $this->groupSummary($scores, 'category')->values(),
                     ],

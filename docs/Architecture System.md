@@ -2,6 +2,8 @@
 
 ## 1. Ringkasan arsitektur
 
+Penghapusan akun Santri dilakukan secara transaksional setelah konfirmasi Admin; snapshot dan checklist milik akun dihapus, sedangkan catatan peserta lain dipertahankan dengan pencatat anonim bila diperlukan. Laporan dihitung kembali dari peserta yang tersisa.
+
 Pengecualian peserta nonaktif ditetapkan pada snapshot periode aktif dan diterapkan oleh kalkulator laporan bersama; catatan dan audit tetap tersimpan setelah penutupan.
 
 Admin dapat membatalkan pengecualian selama periode aktif dengan audit. Rekap pribadi memakai snapshot milik pengguna meskipun dikecualikan dari agregat; daftar peserta Admin menampilkan audit dan catatan untuk periode aktif maupun tertutup.

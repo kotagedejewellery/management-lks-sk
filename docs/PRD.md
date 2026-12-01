@@ -164,7 +164,7 @@ Sistem menyediakan rekap terpisah dengan data minimum berikut.
 | Pengguna A | Tim A | Leader A | 92% | Tuntas |
 | Pengguna B | Tim A | Leader A | 78% | Belum Tuntas |
 
-Peringkat individu maksimal tiga capaian tertinggi dan tiga terendah hanya ditampilkan untuk peserta berlevel **Staff** pada laporan Ikhwan/Akhwat. Laporan Leader memisahkan rata-rata tim per Leader dari daftar nilai pribadi seluruh peserta berlevel Leader, tanpa peringkat. Laporan departemen dan kategori menampilkan perbandingan agregat. Label kategori LKS (Reguler atau Magang) ditampilkan pada setiap peserta di peringkat.
+Peringkat individu maksimal tiga capaian tertinggi dan tiga terendah hanya ditampilkan untuk peserta berlevel **Staff** pada laporan Ikhwan/Akhwat. Laporan Leader menggabungkan nilai pribadi dan rata-rata tim pada setiap baris Leader tanpa peringkat, serta menyediakan tren individu dan tim. Laporan departemen dan kategori menampilkan perbandingan agregat. Label kategori LKS (Reguler atau Magang) ditampilkan pada setiap peserta di peringkat.
 
 ### Rekap leader
 
@@ -222,7 +222,7 @@ Admin membuat periode
 | FR-11 | Sistem menyediakan rekap Akhwat. |
 | FR-12 | Sistem menyediakan rekap anggota berdasarkan leader. |
 | FR-13 | Sistem menyediakan capaian berdasarkan departemen. |
-| FR-14 | Sistem menampilkan matriks tren capaian spiritual Departemen, Leader, Ikhwan dan Akhwat, serta Jenis LKS per periode. Satu tampilan memuat maksimal enam periode dan menyediakan navigasi ke rentang sebelum atau sesudahnya tanpa mengubah periode laporan maupun tindak lanjut; urutannya tetap stabil ketika tanggal mulai periode sama. Nilai 0% berbeda dari tanda — untuk kelompok yang belum memiliki peserta; selain Departemen, setiap sel juga menampilkan jumlah peserta. |
+| FR-14 | Sistem menampilkan matriks tren capaian spiritual Departemen, Leader, Ikhwan dan Akhwat, serta Jenis LKS per periode. Tren Leader dapat menampilkan nilai individu atau rata-rata tim. Satu tampilan memuat maksimal enam periode dan menyediakan navigasi ke rentang sebelum atau sesudahnya tanpa mengubah periode laporan maupun tindak lanjut; urutannya tetap stabil ketika tanggal mulai periode sama. Nilai 0% berbeda dari tanda — saat data tidak tersedia; sel rata-rata kelompok Leader, gender, dan kategori menampilkan jumlah peserta. |
 | FR-15 | Pengguna berhak dapat melihat data periode sebelumnya. |
 | FR-16 | Pengguna yang berhak dapat melihat preview PDF LKS atau rekap sebelum mengunduh file yang sama. |
 | FR-17 | Dashboard Santri memberi peringatan tekstual berwarna peringatan hanya bila belum ada aktivitas LKS hari ini yang berlaku tercatat. Progres yang belum lengkap setelah pencatatan dimulai tidak diperlakukan sebagai peringatan. |
@@ -235,6 +235,8 @@ Admin dapat mengecualikan akun nonaktif dari perhitungan agregat periode aktif d
 Admin dapat menyertakan kembali peserta yang dikecualikan selama periode masih aktif dengan alasan audit. Riwayat pengecualian, pelaku, alasan, dan catatan harian tersedia bagi Admin pada periode aktif maupun tertutup. Catatan pribadi tetap dapat dilihat saat akun diaktifkan kembali; laporan agregat tetap mengikuti status pengecualian snapshot.
 
 Peserta yang pernah dikecualikan atau disertakan kembali tetap tersimpan pada daftar peserta untuk menjaga riwayat audit, termasuk apabila belum memiliki checklist.
+
+Admin dapat menghapus permanen akun Santri Karya beserta catatan LKS-nya setelah memeriksa dampak dan mengonfirmasi email akun. Hasil periode terdahulu dihitung ulang berdasarkan peserta yang tersisa; catatan peserta lain tetap dipertahankan.
 
 | ID | Aturan |
 |---|---|

@@ -2,6 +2,8 @@
 
 ## 1. Keputusan utama
 
+Migrasi PostgreSQL forward-only mengizinkan pencatat checklist dan dispensasi bernilai null untuk mempertahankan catatan peserta lain saat akun pencatat dihapus.
+
 Pengecualian peserta tersimpan pada snapshot periode melalui migration forward-only; tidak menghapus akun atau checklist.
 
 Pembatalan pengecualian menggunakan transaksi dan audit pada periode aktif; daftar peserta memuat audit secara berkelompok untuk halaman peserta aktif dan tertutup.

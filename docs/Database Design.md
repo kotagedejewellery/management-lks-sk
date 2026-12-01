@@ -2,6 +2,8 @@
 
 ## 1. Tujuan desain
 
+Migrasi maju `2026_12_01_000000_allow_anonymous_recorders` mengizinkan identitas pencatat checklist dan dispensasi dikosongkan agar catatan peserta lain dapat dipertahankan saat penghapusan akun. Audit penghapusan menyimpan kategori alasan tanpa data pribadi.
+
 Snapshot peserta menyimpan `excluded_from_reports` dengan default false. Pengecualian mempertahankan peserta dan checklist, serta tercatat pada audit.
 
 Desain ini menyimpan checklist harian sebagai sumber kebenaran, lalu menghitung capaian dan rekap dari data tersebut. Struktur periode menyimpan snapshot peserta, aktivitas, target, dan organisasi agar laporan historis tidak berubah ketika data master diperbarui.

@@ -1,6 +1,8 @@
 # Dashboard reporting
 
-The Leader period tab separates team averages from a complete alphabetical list of individual Leader scores. Team copy states that the leader is included when assigned to their own group; individual rows show team, score, status and threshold without ranking.
+The Santri deletion flow shows counts and warns that historical reports change before requesting the account email and a fixed reason category without personal details. A team Leader must first be replaced.
+
+The Leader period tab combines each included Leader's individual score and team average in one alphabetical list, including group-only rows and their completion counts. Wide screens use two columns; narrow screens use one. A missing individual or team score is shown as —. A compact display helps capture the report, and the trend switches between individual scores and team averages without changing the period window. Trend navigation remains available in empty windows.
 
 The period roster marks excluded participants, shows current account status and the audit history, and lets Admin review their daily records and individual PDF in active and closed periods. During an active period, exclusion and restoration require an audit reason; closed periods remain read-only. Deactivation copy explains that exclusion is a separate action.
 

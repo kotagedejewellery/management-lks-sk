@@ -42,6 +42,8 @@ let roleTrendData = [];
 let roleTrendError = '';
 let selectedReportDimension = 'department';
 let selectedTrendGroupId = '';
+let leaderTrendView = 'leader_individual';
+let leaderCaptureMode = false;
 let recapDepartmentFilter = '';
 let recapTeamFilter = '';
 let recapCategoryFilter = '';
@@ -1466,15 +1468,21 @@ function renderReportBars(groups, label, dimension) {
   }).join('')}</div>`;
 }
 
-function renderLeaderIndividuals(participants, period) {
+function renderLeaderIndividuals(participants, period, groups = []) {
   const leaders = participants.filter((participant) => participant.level === 'leader')
     .slice().sort((left, right) => left.name.localeCompare(right.name, 'id'));
-  if (!leaders.length) return '<p class="empty-search">Tidak ada peserta Leader yang disertakan dalam laporan periode ini.</p>';
-  return `<div class="report-bar-list" role="list" aria-label="Capaian individu Leader">${leaders.map((leader) => {
+  const extraGroups = groups.filter((group) => !leaders.some((leader) => leader.user_id === group.id));
+  if (!leaders.length && !extraGroups.length) return '<p class="empty-search">Tidak ada peserta Leader yang disertakan dalam laporan periode ini.</p>';
+  const rows = leaders.map((leader) => ({ name: leader.name, leader, group: groups.find((item) => item.id === leader.user_id) }))
+    .concat(extraGroups.map((group) => ({ name: group.name, leader: null, group })))
+    .sort((left, right) => left.name.localeCompare(right.name, 'id'));
+  return `<div class="leader-report-grid" role="list" aria-label="Capaian Leader">${rows.map(({ leader, group, name }) => {
+    if (!leader) return `<div role="listitem"><div class="leader-report-row"><span><strong>${escapeHtml(name)}</strong><small>${group.id === 'unassigned' ? 'Leader belum ditetapkan' : 'Leader tidak tercatat sebagai peserta'}</small></span><span></span><span class="leader-report-values"><strong>Individu —</strong><small>Tim ${percentage(group.averagePercentage)} · ${group.tuntasCount} dari ${group.participantCount} tuntas</small></span></div></div>`;
     const value = Math.min(Math.max(Number(leader.final_percentage) || 0, 0), 100);
     const status = participantStatus(leader);
     const label = status === 'belum_mulai' ? 'Belum mulai' : status === 'tuntas' ? 'Tuntas' : 'Belum tuntas';
-    return `<div role="listitem"><button class="report-bar-row report-bar-action" type="button" data-go="recap" data-recap-member="${escapeHtml(leader.participant_id)}" data-recap-period-id="${escapeHtml(period.id)}" aria-label="Buka rekap ${escapeHtml(leader.name)}"><span><strong>${escapeHtml(leader.name)}</strong><small>${escapeHtml(leader.team ?? 'Tanpa tim')} · ${label} · Ambang ${percentage(leader.passing_threshold)}</small></span><span class="report-bar-meter" role="progressbar" aria-label="Nilai pribadi ${escapeHtml(leader.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><i style="width:${value}%"></i></span><strong>${percentage(value)}</strong></button></div>`;
+    const team = group ? `${percentage(group.averagePercentage)} · ${group.tuntasCount} dari ${group.participantCount} tuntas` : '—';
+    return `<div role="listitem"><button class="leader-report-row report-bar-action" type="button" data-go="recap" data-recap-member="${escapeHtml(leader.participant_id)}" data-recap-period-id="${escapeHtml(period.id)}"><span><strong>${escapeHtml(leader.name)}</strong><small>${escapeHtml(leader.team ?? 'Tanpa tim')} · ${label} · Ambang ${percentage(leader.passing_threshold)}</small></span><span class="report-bar-meter" aria-hidden="true"><i style="width:${value}%"></i></span><span class="leader-report-values"><strong>Individu ${percentage(value)}</strong><small>Tim ${team}</small></span></button></div>`;
   }).join('')}</div>`;
 }
 
@@ -1568,9 +1576,9 @@ function renderAllDepartmentTrends(periods, participants) {
   const trend = departmentTrendError
     ? `<p class="report-trend-empty">${escapeHtml(departmentTrendError)} <button class="text-button" type="button" data-retry-department-trend>Coba lagi</button></p>`
     : periods.length < 2
-    ? '<p class="report-trend-empty">Tren tersedia setelah minimal dua periode memiliki data.</p>'
+    ? `${periods.length ? windowNavigation : ''}<p class="report-trend-empty">Tren tersedia setelah minimal dua periode memiliki data.</p>`
     : !groups.length
-      ? '<p class="report-trend-empty">Belum ada departemen untuk ditampilkan pada tren ini.</p>'
+      ? `${windowNavigation}<p class="report-trend-empty">Belum ada departemen untuk ditampilkan pada tren ini.</p>`
       : `${windowNavigation}<p id="trend-scroll-note" class="department-trend-scroll-note">Geser tabel untuk melihat periode lain. Angka menunjukkan capaian; warna hanya membantu membandingkan nilainya.</p><div class="department-trend-table" role="table" aria-label="Tren seluruh departemen" aria-describedby="trend-scroll-note" tabindex="0"><div class="department-trend-head" role="row" style="--trend-period-columns:${periods.length}"><span role="columnheader">Departemen</span>${periods.map((item) => `<span role="columnheader">${escapeHtml(item.period.name)}</span>`).join('')}<span role="columnheader">Perubahan terakhir</span></div>${groups.map((group) => {
         const values = periods.map((item) => {
           const match = (item.groups?.department ?? []).find((candidate) => candidate.id === group.id);
@@ -1586,9 +1594,10 @@ function renderAllDepartmentTrends(periods, participants) {
 }
 
 function renderAllGroupTrends(dimension, periods) {
-  const label = { leader: 'Leader', gender: 'Ikhwan dan Akhwat', category: 'Jenis LKS' }[dimension] ?? 'Kelompok';
+  const label = { leader: 'Leader', leader_individual: 'Leader', gender: 'Ikhwan dan Akhwat', category: 'Jenis LKS' }[dimension] ?? 'Kelompok';
+  const leaderToggle = ['leader', 'leader_individual'].includes(dimension) ? `<div class="leader-trend-toggle"><button class="filter-pill${dimension === 'leader_individual' ? ' is-on' : ''}" type="button" data-leader-trend-view="leader_individual" aria-pressed="${dimension === 'leader_individual'}">Individu</button><button class="filter-pill${dimension === 'leader' ? ' is-on' : ''}" type="button" data-leader-trend-view="leader" aria-pressed="${dimension === 'leader'}">Tim</button></div>` : '';
   if (departmentTrendError) return `<section class="report-trend group-trend" aria-labelledby="report-trend-title"><div class="section-head"><div><h2 id="report-trend-title">Tren ${escapeHtml(label)}</h2><p>${escapeHtml(departmentTrendError)} <button class="text-button" type="button" data-retry-department-trend>Coba lagi</button></p></div></div></section>`;
-  if (periods.length < 2) return '<p class="report-trend-empty">Tren tersedia setelah minimal dua periode memiliki data.</p>';
+  if (periods.length < 2) return `<section class="report-trend"><h2>Tren ${escapeHtml(label)}</h2>${leaderToggle}${periods.length ? renderTrendWindowNavigation(periods) : ''}<p class="report-trend-empty">Tren tersedia setelah minimal dua periode memiliki data.</p></section>`;
   const groups = new Map();
   periods.forEach((item) => (item.groups?.[dimension] ?? []).forEach((group) => {
     groups.set(group.id, { id: group.id, name: group.name });
@@ -1600,9 +1609,10 @@ function renderAllGroupTrends(dimension, periods) {
     if (leftOrder !== rightOrder) return (leftOrder === -1 ? Infinity : leftOrder) - (rightOrder === -1 ? Infinity : rightOrder);
     return left.name.localeCompare(right.name, 'id');
   });
-  if (!options.length) return '<p class="report-trend-empty">Belum ada kelompok untuk ditampilkan pada tren ini.</p>';
+  if (!options.length) return `<section class="report-trend"><h2>Tren ${escapeHtml(label)}</h2>${leaderToggle}${renderTrendWindowNavigation(periods)}<p class="report-trend-empty">Belum ada data untuk ditampilkan pada tren ini.</p></section>`;
   const windowNavigation = renderTrendWindowNavigation(periods);
-  return `<section class="report-trend group-trend" aria-labelledby="report-trend-title"><div class="section-head"><div><h2 id="report-trend-title">Tren ${escapeHtml(label)}</h2><p>Rata-rata capaian dalam rentang periode yang ditampilkan. Kolom perubahan membandingkan dua periode terakhir dalam rentang ini. Tanda — berarti kelompok belum memiliki peserta pada periode tersebut.</p></div></div>${windowNavigation}<p id="trend-scroll-note" class="department-trend-scroll-note">Geser tabel untuk melihat periode lain. Angka menunjukkan capaian; warna hanya membantu membandingkan nilainya.</p><div class="department-trend-table" role="table" aria-label="Tren ${escapeHtml(label)}" aria-describedby="trend-scroll-note" tabindex="0"><div class="department-trend-head" role="row" style="--trend-period-columns:${periods.length}"><span role="columnheader">${escapeHtml(label)}</span>${periods.map((item) => `<span role="columnheader">${escapeHtml(item.period.name)}</span>`).join('')}<span role="columnheader">Perubahan terakhir</span></div>${options.map((group) => {
+  const description = dimension === 'leader_individual' ? 'Nilai pribadi Leader pada setiap periode. Tanda — berarti Leader tidak tercatat pada periode tersebut.' : 'Rata-rata capaian dalam rentang periode yang ditampilkan. Tanda — berarti kelompok belum memiliki peserta pada periode tersebut.';
+  return `<section class="report-trend group-trend" aria-labelledby="report-trend-title"><div class="section-head"><div><h2 id="report-trend-title">Tren ${escapeHtml(label)}</h2><p>${description} Kolom perubahan membandingkan dua periode terakhir.</p></div>${leaderToggle}</div>${windowNavigation}<p id="trend-scroll-note" class="department-trend-scroll-note">Geser tabel untuk melihat periode lain. Angka menunjukkan capaian; warna hanya membantu membandingkan nilainya.</p><div class="department-trend-table" role="table" aria-label="Tren ${escapeHtml(label)}" aria-describedby="trend-scroll-note" tabindex="0"><div class="department-trend-head" role="row" style="--trend-period-columns:${periods.length}"><span role="columnheader">${escapeHtml(label)}</span>${periods.map((item) => `<span role="columnheader">${escapeHtml(item.period.name)}</span>`).join('')}<span role="columnheader">Perubahan terakhir</span></div>${options.map((group) => {
     const values = periods.map((item) => {
       const match = (item.groups?.[dimension] ?? []).find((candidate) => candidate.id === group.id);
       return match ? { value: Math.min(Math.max(Number(match.average_percentage) || 0, 0), 100), count: Number(match.participant_count) } : null;
@@ -1610,7 +1620,7 @@ function renderAllGroupTrends(dimension, periods) {
     const points = values.map((point, index) => {
       const value = point?.value ?? null;
       const tint = value === null || value === 0 ? '' : ` style="--trend-cell-tint:${Math.round(4 + value * 0.2)}%"`;
-      return `<span class="department-trend-value${value === null ? ' is-empty' : value === 0 ? ' is-zero' : ' is-valued'}" role="cell"${value === null ? '' : ` aria-label="${escapeHtml(group.name)} ${escapeHtml(periods[index].period.name)} ${percentage(value)} dari ${point.count} peserta"`}${tint}><strong>${value === null ? '—' : percentage(value)}</strong>${value === null ? '' : `<small>${point.count} peserta</small>`}</span>`;
+      return `<span class="department-trend-value${value === null ? ' is-empty' : value === 0 ? ' is-zero' : ' is-valued'}" role="cell"${value === null ? '' : ` aria-label="${escapeHtml(group.name)} ${escapeHtml(periods[index].period.name)} ${percentage(value)}${dimension === 'leader_individual' ? '' : ` dari ${point.count} peserta`}"`}${tint}><strong>${value === null ? '—' : percentage(value)}</strong>${value === null || dimension === 'leader_individual' ? '' : `<small>${point.count} peserta</small>`}</span>`;
     }).join('');
     return `<div class="department-trend-row" role="row" style="--trend-period-columns:${periods.length}"><span role="cell"><strong>${escapeHtml(group.name)}</strong></span>${points}${renderTrendChange(values.map((point) => point?.value ?? null))}</div>`;
   }).join('')}</div></section>`;
@@ -1619,7 +1629,7 @@ function renderAllGroupTrends(dimension, periods) {
 function renderReportTrend(dimension) {
   const periods = departmentTrendData.slice(-6);
   if (dimension === 'department') return renderAllDepartmentTrends(periods, recapData?.participants ?? []);
-  if (['leader', 'gender', 'category'].includes(dimension)) return renderAllGroupTrends(dimension, periods);
+  if (['leader', 'gender', 'category'].includes(dimension)) return renderAllGroupTrends(dimension === 'leader' ? leaderTrendView : dimension, periods);
   if (periods.length < 2) return '<p class="report-trend-empty">Tren tersedia setelah minimal dua periode memiliki data.</p>';
   const groups = new Map();
   periods.forEach((item) => (item.groups?.[dimension] ?? []).forEach((group) => {
@@ -1740,13 +1750,13 @@ function renderRecapViews() {
   const reportLabel = reportDimensionLabel(selectedReportDimension);
   const tabs = ['department', 'leader', 'gender', 'category'].map((dimension) => `<button class="report-tab${selectedReportDimension === dimension ? ' is-active' : ''}" type="button" role="tab" aria-selected="${selectedReportDimension === dimension}" data-report-dimension="${dimension}">${reportDimensionLabel(dimension)}</button>`).join('');
   const rankings = selectedReportDimension === 'gender' ? renderParticipantRankings(recapData.rankings) : '';
-  const leaderIndividuals = selectedReportDimension === 'leader' ? `<section class="report-trend" aria-labelledby="leader-individual-title"><div class="section-head"><div><h2 id="leader-individual-title">Capaian individu Leader</h2><p>Nilai LKS pribadi peserta berlevel Leader yang disertakan dalam laporan periode ini. Pilih nama untuk membuka rekap.</p></div></div>${renderLeaderIndividuals(participants, period)}</section>` : '';
-  const reportHeading = selectedReportDimension === 'leader' ? 'Capaian tim per Leader' : `Capaian ${reportLabel}`;
-  const reportExplanation = selectedReportDimension === 'leader' ? 'Rata-rata peserta pada kelompok Leader, termasuk Leader apabila tercatat di kelompoknya.' : 'Rata-rata nilai akhir per kelompok.';
+  const reportHeading = selectedReportDimension === 'leader' ? 'Capaian Leader' : `Capaian ${reportLabel}`;
+  const reportExplanation = selectedReportDimension === 'leader' ? 'Nilai pribadi dan rata-rata kelompok. Tim — berarti tidak ada kelompok tercatat. Pilih nama untuk membuka rekap.' : 'Rata-rata nilai akhir per kelompok.';
   const reportPeriodDescription = period.status === 'closed'
     ? `${period.name} · Hasil akhir periode yang sudah ditutup. Pilih tab untuk membandingkan kelompok.`
     : `${period.name} · Capaian sementara yang tercatat hingga hari ini. Pilih tab untuk membandingkan kelompok.`;
-  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div></div>${renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${leaderIndividuals}${rankings}${renderReportTrend(selectedReportDimension)}`;
+  departmentPanel.classList.toggle('leader-capture', selectedReportDimension === 'leader' && leaderCaptureMode);
+  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}<a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div></div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
 }
 
 async function loadRecap(periodId = '', { showProgress = true, scope = viewer?.roles?.includes('leader') ? recapScope : 'personal' } = {}) {
@@ -2330,6 +2340,19 @@ document.addEventListener('click', (event) => {
   if (exportLink) {
     event.preventDefault();
     void previewPdf(exportLink);
+    return;
+  }
+  if (event.target.closest('[data-leader-capture]')) {
+    leaderCaptureMode = !leaderCaptureMode;
+    renderRecapViews();
+    document.querySelector('[data-leader-capture]')?.focus();
+    return;
+  }
+  const leaderTrendButton = event.target.closest('[data-leader-trend-view]');
+  if (leaderTrendButton) {
+    leaderTrendView = leaderTrendButton.dataset.leaderTrendView === 'leader' ? 'leader' : 'leader_individual';
+    renderRecapViews();
+    document.querySelector(`[data-leader-trend-view="${leaderTrendView}"]`)?.focus();
     return;
   }
   const reportTab = event.target.closest('[data-report-dimension]');
@@ -3819,6 +3842,29 @@ document.addEventListener('click', async (event) => {
   const deletion = event.target.closest('[data-delete-resource]');
   if (deletion) {
     const resource = deletion.dataset.deleteResource;
+    if (resource === 'santri') {
+      setButtonBusy(deletion, true, 'Memeriksa…');
+      try {
+        const previewResponse = await fetch(`${apiBase}/admin/santri/${encodeURIComponent(deletion.dataset.resourceId)}/deletion-preview`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!previewResponse.ok) throw new Error(await apiError(previewResponse));
+        const impact = (await previewResponse.json()).data;
+        if (impact.leads_team) return showToast('Pilih Leader Tim pengganti sebelum menghapus akun ini.', 'error');
+        const confirmed = await confirmAction({ title: 'Hapus akun permanen?', message: `${deletion.dataset.resourceName}: ${impact.period_count} periode, ${impact.checklist_count} checklist, ${impact.dispensation_count} dispensasi, dan ${impact.verification_count} verifikasi akan dihapus. Laporan periode aktif dan terdahulu akan berubah. Data peserta lain tetap tersimpan.`, confirmLabel: 'Lanjutkan', tone: 'danger' });
+        if (!confirmed) return;
+        const reasonChoice = window.prompt('Pilih alasan penghapusan: 1. Keluar perusahaan, 2. Kesalahan data, 3. Lainnya. Masukkan angka 1, 2, atau 3:');
+        if (reasonChoice === null) return;
+        const reason = { '1': 'Keluar perusahaan', '2': 'Kesalahan data', '3': 'Lainnya' }[reasonChoice.trim()];
+        if (!reason) return showToast('Pilih alasan dengan angka 1, 2, atau 3.', 'error');
+        const confirmation = window.prompt('Ketik email akun yang akan dihapus untuk mengonfirmasi:');
+        if (confirmation === null) return;
+        const response = await fetch(`${apiBase}/admin/santri/${encodeURIComponent(deletion.dataset.resourceId)}`, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) }, body: JSON.stringify({ confirmation: confirmation.trim(), reason: reason.trim() }) });
+        if (!response.ok) throw new Error(await apiError(response));
+        showToast('Akun dan data terkait berhasil dihapus.');
+        organizationData = null;
+        recapData = null;
+        return loadAdminView('people', { dataOnly: true });
+      } catch (error) { showToast(error.message || 'Akun belum dapat dihapus.', 'error'); } finally { setButtonBusy(deletion, false); }
+    }
     const labels = { department: 'departemen', team: 'tim', santri: 'akun Santri Karya', activity: 'aktivitas', period: 'periode draft' };
     const viewByResource = { department: 'organization', team: 'organization', santri: 'people', activity: 'activities', period: 'periods' };
     const endpoints = { department: 'departments', team: 'teams', santri: 'santri', activity: 'activities', period: 'periods' };

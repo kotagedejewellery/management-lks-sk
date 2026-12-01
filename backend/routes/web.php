@@ -88,6 +88,7 @@ Route::middleware(['auth', 'active-user'])->group(function () {
             Route::post('santri', [OrganizationController::class, 'storeSantri'])->name('santri.store');
             Route::patch('santri/{profile}', [OrganizationController::class, 'updateSantri'])->name('santri.update');
             Route::patch('santri/{profile}/password', [OrganizationController::class, 'resetSantriPassword'])->name('santri.password.reset');
+            Route::get('santri/{user}/deletion-preview', [OrganizationController::class, 'santriDeletionPreview'])->name('santri.deletion-preview');
             Route::delete('santri/{user}', [OrganizationController::class, 'destroySantri'])->name('santri.destroy');
             Route::get('configuration', [PeriodConfigurationController::class, 'index'])->name('configuration.index');
             Route::post('periods', [PeriodConfigurationController::class, 'storePeriod'])->name('periods.store');

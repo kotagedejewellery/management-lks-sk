@@ -27,6 +27,64 @@ class LksCoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_only_admin_can_preview_santri_deletion_impact(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('santri');
+        SantriProfile::query()->create(['user_id' => $user->id, 'gender' => 'ikhwan', 'level' => 'staff', 'status' => 'active']);
+        $period = $this->period($admin, ['status' => 'active']);
+        $participant = $this->participant($period, $user);
+        $activity = $this->periodActivity($period, 1);
+        $this->checklist($participant, $activity, $user, now()->toDateString());
+        $url = route('api.lks.admin.santri.deletion-preview', $user);
+
+        $this->actingAs($user)->getJson($url)->assertForbidden();
+        $this->actingAs($admin)->getJson($url)->assertOk()
+            ->assertJsonPath('data.period_count', 1)
+            ->assertJsonPath('data.checklist_count', 1)
+            ->assertJsonPath('data.dispensation_count', 0)
+            ->assertJsonPath('data.verification_count', 0)
+            ->assertJsonPath('data.member_snapshot_count', 0)
+            ->assertJsonPath('data.other_checklist_recording_count', 0)
+            ->assertJsonPath('data.other_dispensation_recording_count', 0);
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $participant->id]);
+    }
+
+    public function test_deleting_santri_preserves_other_participants_records(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('santri');
+        $other = $this->userWithRole('santri');
+        SantriProfile::query()->create(['user_id' => $user->id, 'gender' => 'ikhwan', 'level' => 'staff', 'status' => 'active']);
+        $period = $this->period($admin, ['status' => 'active']);
+        $activity = $this->periodActivity($period, 1);
+        $participant = $this->participant($period, $user);
+        $member = $this->participant($period, $other, $user);
+        $closedPeriod = $this->period($admin, ['status' => 'closed']);
+        $closedParticipant = $this->participant($closedPeriod, $user);
+        $closedMember = $this->participant($closedPeriod, $other, $user);
+        $this->checklist($participant, $activity, $user, now()->toDateString());
+        $this->checklist($member, $activity, $user, now()->toDateString());
+        $url = route('api.lks.admin.santri.destroy', $user);
+
+        $orphanId = (string) \Illuminate\Support\Str::uuid();
+        AuditLog::create(['actor_user_id' => $admin->id, 'event' => 'menstruation_dispensation.deleted', 'auditable_type' => (new \App\Models\PeriodMenstruationDispensation)->getMorphClass(), 'auditable_id' => $orphanId, 'before_data' => ['period_participant_id' => $participant->id]]);
+        $this->actingAs($other)->deleteJson($url, ['confirmation' => $user->email, 'reason' => 'Keluar perusahaan'])->assertForbidden();
+        $this->actingAs($admin)->deleteJson($url, ['confirmation' => 'salah', 'reason' => 'Keluar perusahaan'])->assertUnprocessable();
+        $this->actingAs($admin)->deleteJson($url, ['confirmation' => $user->email, 'reason' => $user->name])->assertUnprocessable();
+        $this->actingAs($admin)->deleteJson($url, ['confirmation' => $user->email, 'reason' => 'Keluar perusahaan'])->assertNoContent();
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertDatabaseMissing('period_participant_snapshots', ['id' => $participant->id]);
+        $this->assertDatabaseMissing('lks_checklists', ['period_participant_id' => $participant->id]);
+        $this->assertDatabaseHas('period_participant_snapshots', ['id' => $member->id, 'leader_user_id_snapshot' => null, 'leader_name_snapshot' => null]);
+        $this->assertDatabaseHas('lks_checklists', ['period_participant_id' => $member->id, 'recorded_by_user_id' => null]);
+        $this->assertDatabaseMissing('period_participant_snapshots', ['id' => $closedParticipant->id]);
+        $this->assertSame([$closedMember->id], app(LksScoreCalculator::class)->calculatePeriod($closedPeriod)->pluck('participant_id')->all());
+        $this->assertDatabaseHas('audit_logs', ['actor_user_id' => $admin->id, 'event' => 'santri.deleted', 'auditable_type' => 'account_deletion']);
+        $this->assertDatabaseMissing('audit_logs', ['auditable_id' => $orphanId]);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'santri.deleted', 'reason' => 'Keluar perusahaan']);
+    }
+
     public function test_restored_participant_with_exclusion_history_cannot_be_removed(): void
     {
         $admin = $this->userWithRole('admin');
@@ -2315,11 +2373,15 @@ class LksCoreTest extends TestCase
         $period = $this->period($admin, ['status' => 'closed']);
         $participant = $this->participant($period, $member, $leader);
         $participant->update(['gender_snapshot' => 'akhwat', 'category_snapshot' => 'magang']);
+        $individualLeader = $this->userWithRole('leader');
+        $this->participant($period, $individualLeader, $leader, 'leader')->update(['gender_snapshot' => 'akhwat', 'category_snapshot' => 'magang']);
 
         $this->actingAs($admin)
             ->getJson(route('api.lks.department-trends'))
             ->assertOk()
             ->assertJsonPath('data.0.groups.leader.0.id', $leader->id)
+            ->assertJsonPath('data.0.groups.leader_individual.0.id', $individualLeader->id)
+            ->assertJsonPath('data.0.groups.leader_individual.0.average_percentage', 0)
             ->assertJsonPath('data.0.groups.gender.0.id', 'akhwat')
             ->assertJsonPath('data.0.groups.category.0.id', 'magang')
             ->assertJsonPath('meta.department_options.0.id', $department->id);
