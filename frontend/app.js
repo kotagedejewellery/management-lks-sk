@@ -43,6 +43,7 @@ let roleTrendError = '';
 let selectedReportDimension = 'department';
 let selectedTrendGroupId = '';
 let leaderTrendView = 'leader_individual';
+let leaderReportSort = 'individual';
 let leaderCaptureMode = false;
 let recapDepartmentFilter = '';
 let recapTeamFilter = '';
@@ -1452,7 +1453,10 @@ function reportGroups(participants, dimension) {
   });
 
   return [...groups.values()]
-    .map((group) => ({ ...group, averagePercentage: group.participantCount ? group.totalPercentage / group.participantCount : 0 }))
+    .map((group) => {
+      const average = group.participantCount ? group.totalPercentage / group.participantCount : 0;
+      return { ...group, averagePercentage: dimension === 'leader' ? Math.round((average + Number.EPSILON * 100) * 100) / 100 : average };
+    })
     .sort((left, right) => right.averagePercentage - left.averagePercentage || left.name.localeCompare(right.name, 'id'));
 }
 
@@ -1468,14 +1472,24 @@ function renderReportBars(groups, label, dimension) {
   }).join('')}</div>`;
 }
 
-function renderLeaderIndividuals(participants, period, groups = []) {
+function renderLeaderIndividuals(participants, period, groups = [], sort = 'individual') {
   const leaders = participants.filter((participant) => participant.level === 'leader')
     .slice().sort((left, right) => left.name.localeCompare(right.name, 'id'));
   const extraGroups = groups.filter((group) => !leaders.some((leader) => leader.user_id === group.id));
   if (!leaders.length && !extraGroups.length) return '<p class="empty-search">Tidak ada peserta Leader yang disertakan dalam laporan periode ini.</p>';
   const rows = leaders.map((leader) => ({ name: leader.name, leader, group: groups.find((item) => item.id === leader.user_id) }))
     .concat(extraGroups.map((group) => ({ name: group.name, leader: null, group })))
-    .sort((left, right) => left.name.localeCompare(right.name, 'id'));
+    .sort((left, right) => {
+      const score = (row) => sort === 'individual' ? row.leader?.final_percentage : row.group?.averagePercentage;
+      if (sort !== 'name') {
+        const a = score(left);
+        const b = score(right);
+        if (a == null && b != null) return 1;
+        if (a != null && b == null) return -1;
+        if (a != null && b != null && percentage(a) !== percentage(b)) return Number(b) - Number(a);
+      }
+      return left.name.localeCompare(right.name, 'id');
+    });
   return `<div class="leader-report-grid" role="list" aria-label="Capaian Leader">${rows.map(({ leader, group, name }) => {
     if (!leader) return `<div role="listitem"><div class="leader-report-row"><span><strong>${escapeHtml(name)}</strong><small>${group.id === 'unassigned' ? 'Leader belum ditetapkan' : 'Leader tidak tercatat sebagai peserta'}</small></span><span></span><span class="leader-report-values"><strong>Individu —</strong><small>Tim ${percentage(group.averagePercentage)} · ${group.tuntasCount} dari ${group.participantCount} tuntas</small></span></div></div>`;
     const value = Math.min(Math.max(Number(leader.final_percentage) || 0, 0), 100);
@@ -1604,6 +1618,14 @@ function renderAllGroupTrends(dimension, periods) {
   }));
   const preferredOrder = dimension === 'gender' ? ['ikhwan', 'akhwat'] : dimension === 'category' ? ['regular', 'magang'] : [];
   const options = [...groups.values()].sort((left, right) => {
+    if (['leader', 'leader_individual'].includes(dimension)) {
+      const latest = periods[periods.length - 1].groups?.[dimension] ?? [];
+      const a = latest.find((item) => item.id === left.id)?.average_percentage;
+      const b = latest.find((item) => item.id === right.id)?.average_percentage;
+      if (a == null && b != null) return 1;
+      if (a != null && b == null) return -1;
+      if (a != null && b != null && percentage(a) !== percentage(b)) return Number(b) - Number(a);
+    }
     const leftOrder = preferredOrder.indexOf(left.id);
     const rightOrder = preferredOrder.indexOf(right.id);
     if (leftOrder !== rightOrder) return (leftOrder === -1 ? Infinity : leftOrder) - (rightOrder === -1 ? Infinity : rightOrder);
@@ -1611,8 +1633,9 @@ function renderAllGroupTrends(dimension, periods) {
   });
   if (!options.length) return `<section class="report-trend"><h2>Tren ${escapeHtml(label)}</h2>${leaderToggle}${renderTrendWindowNavigation(periods)}<p class="report-trend-empty">Belum ada data untuk ditampilkan pada tren ini.</p></section>`;
   const windowNavigation = renderTrendWindowNavigation(periods);
+  const temporaryChange = ['leader', 'leader_individual'].includes(dimension) && periods.slice(-2).some((item) => item.period.status === 'active');
   const description = dimension === 'leader_individual' ? 'Nilai pribadi Leader pada setiap periode. Tanda — berarti Leader tidak tercatat pada periode tersebut.' : 'Rata-rata capaian dalam rentang periode yang ditampilkan. Tanda — berarti kelompok belum memiliki peserta pada periode tersebut.';
-  return `<section class="report-trend group-trend" aria-labelledby="report-trend-title"><div class="section-head"><div><h2 id="report-trend-title">Tren ${escapeHtml(label)}</h2><p>${description} Kolom perubahan membandingkan dua periode terakhir.</p></div>${leaderToggle}</div>${windowNavigation}<p id="trend-scroll-note" class="department-trend-scroll-note">Geser tabel untuk melihat periode lain. Angka menunjukkan capaian; warna hanya membantu membandingkan nilainya.</p><div class="department-trend-table" role="table" aria-label="Tren ${escapeHtml(label)}" aria-describedby="trend-scroll-note" tabindex="0"><div class="department-trend-head" role="row" style="--trend-period-columns:${periods.length}"><span role="columnheader">${escapeHtml(label)}</span>${periods.map((item) => `<span role="columnheader">${escapeHtml(item.period.name)}</span>`).join('')}<span role="columnheader">Perubahan terakhir</span></div>${options.map((group) => {
+  return `<section class="report-trend group-trend" aria-labelledby="report-trend-title"><div class="section-head"><div><h2 id="report-trend-title">Tren ${escapeHtml(label)}</h2><p>${description} Kolom perubahan membandingkan dua periode terakhir.</p></div>${leaderToggle}</div>${windowNavigation}<p id="trend-scroll-note" class="department-trend-scroll-note">Geser tabel untuk melihat periode lain. Angka menunjukkan capaian; warna hanya membantu membandingkan nilainya.</p><div class="department-trend-table" role="table" aria-label="Tren ${escapeHtml(label)}" aria-describedby="trend-scroll-note" tabindex="0"><div class="department-trend-head" role="row" style="--trend-period-columns:${periods.length}"><span role="columnheader">${escapeHtml(label)}</span>${periods.map((item) => `<span role="columnheader">${escapeHtml(item.period.name)}</span>`).join('')}<span role="columnheader">${temporaryChange ? "Perubahan sementara" : "Perubahan terakhir"}</span></div>${options.map((group) => {
     const values = periods.map((item) => {
       const match = (item.groups?.[dimension] ?? []).find((candidate) => candidate.id === group.id);
       return match ? { value: Math.min(Math.max(Number(match.average_percentage) || 0, 0), 100), count: Number(match.participant_count) } : null;
@@ -1756,7 +1779,7 @@ function renderRecapViews() {
     ? `${period.name} · Hasil akhir periode yang sudah ditutup. Pilih tab untuk membandingkan kelompok.`
     : `${period.name} · Capaian sementara yang tercatat hingga hari ini. Pilih tab untuk membandingkan kelompok.`;
   departmentPanel.classList.toggle('leader-capture', selectedReportDimension === 'leader' && leaderCaptureMode);
-  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}<a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div></div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
+  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}<a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head${selectedReportDimension === 'leader' ? ' leader-report-heading' : ''}"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div>${selectedReportDimension === 'leader' ? `<label class="report-period-control leader-report-sort">Urutkan berdasarkan<select data-leader-report-sort><option value="individual"${leaderReportSort === 'individual' ? ' selected' : ''}>Individu tertinggi</option><option value="team"${leaderReportSort === 'team' ? ' selected' : ''}>Tim tertinggi</option><option value="name"${leaderReportSort === 'name' ? ' selected' : ''}>Nama A-Z</option></select></label>` : ''}</div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension, leaderReportSort) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
 }
 
 async function loadRecap(periodId = '', { showProgress = true, scope = viewer?.roles?.includes('leader') ? recapScope : 'personal' } = {}) {
@@ -3295,6 +3318,13 @@ document.addEventListener('submit', (event) => {
   adminListState[list].search = event.target.elements.search.value.trim();
   adminListState[list].page = 1;
   loadAdminView(list === 'participants' ? 'period-detail' : list, { dataOnly: true });
+});
+document.addEventListener('change', (event) => {
+  const sort = event.target.closest('[data-leader-report-sort]');
+  if (!sort) return;
+  leaderReportSort = ['individual', 'team', 'name'].includes(sort.value) ? sort.value : 'individual';
+  const grid = document.querySelector('.leader-report-grid');
+  if (grid && recapData) grid.outerHTML = renderLeaderIndividuals(recapData.participants, recapData.period, reportGroups(recapData.participants, 'leader'), leaderReportSort);
 });
 document.addEventListener('change', (event) => {
   const filter = event.target.closest('[data-people-filter]');

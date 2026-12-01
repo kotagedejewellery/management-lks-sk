@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "PRODUCT.md": {
-    "mtime": 1796090418.5980906,
-    "seen": 1796090740.7724001,
-    "ast_hash": "75783e26649b2b09fc084becb4e3def9",
+    "mtime": 1796105714.6436436,
+    "seen": 1796105788.3658128,
+    "ast_hash": "3cb4cac3172a14fb66e9c3c5a52f0873",
     "semantic_hash": ""
   },
   "docs/Architecture System.md": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "docs/PRD.md": {
-    "mtime": 1796090491.517398,
-    "seen": 1796090740.772422,
-    "ast_hash": "663e00e0cac455faec476db4b12a17df",
+    "mtime": 1796105714.6453166,
+    "seen": 1796105788.3658688,
+    "ast_hash": "5897ea4c6f854bdafebcb2e6466e570b",
     "semantic_hash": ""
   },
   "docs/Tech Stack.md": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "frontend/app.js": {
-    "mtime": 1796090599.1478336,
-    "seen": 1796090740.7723844,
-    "ast_hash": "e4359aeb1347e9e85f4270095b6aa56b",
+    "mtime": 1796105789.0223656,
+    "seen": 1796105815.1948662,
+    "ast_hash": "e5a07859da5285cfecd5011079944398",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/frontend-index-html.md": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1796090397.7986803,
-    "seen": 1796090740.772398,
-    "ast_hash": "8cc379b535139d553a816489024af3ea",
+    "mtime": 1796105687.4276989,
+    "seen": 1796105788.365809,
+    "ast_hash": "b305ff36f06924e8d052e351118112fe",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_10_16_000001_add_recording_enabled_to_lks_periods_table.php": {
@@ -1188,9 +1188,9 @@
     "semantic_hash": ""
   },
   "frontend/tests/leader-report.test.cjs": {
-    "mtime": 1796090475.7782774,
-    "seen": 1796090740.7723866,
-    "ast_hash": "67612a8100c03700fec68ce31ce6fe80",
+    "mtime": 1796105723.9170747,
+    "seen": 1796105788.3657837,
+    "ast_hash": "04a5b34d0ddb7893b3c37831edc2c73c",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_12_01_000000_allow_anonymous_recorders.php": {
