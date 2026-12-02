@@ -31,6 +31,7 @@ Route::post('logout', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 Route::get('verifikasi/{verification}', [DocumentVerificationController::class, 'show'])->name('lks.verification.show');
+Route::get('verifikasi-rekap/{verification}', [DocumentVerificationController::class, 'showSummary'])->name('lks.verification.summary');
 
 Route::middleware(['auth', 'active-user'])->group(function () {
     Route::get('dashboard', PrototypeDashboardController::class)->name('dashboard');

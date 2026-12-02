@@ -120,6 +120,8 @@ Santri Karya membuka periode aktif. Sistem menampilkan daftar aktivitas menurut 
 
 Santri Karya yang ditambahkan setelah periode dimulai hanya dapat mencatat sejak tanggal partisipasi yang tersimpan pada periode. Target dan minimum targetnya dihitung prorata dari tanggal tersebut hingga akhir periode, berdasarkan hari aktivitas yang masih memenuhi jadwal dan bukan hari libur.
 
+Pada periode aktif saat penerapan dan periode berikutnya, target berlaku setiap peserta dibatasi oleh jumlah pencatatan yang tersedia sesuai batas mingguan, jadwal, libur dan dispensasi. Minimum disesuaikan proporsional dengan pembulatan ke atas. Kebijakan tersimpan pada periode, sehingga tetap berlaku setelah ditutup; periode yang sudah tertutup saat penerapan mempertahankan perhitungan lama.
+
 Peserta Akhwat dapat mencatat rentang dispensasi menstruasi pada periode aktif. Rentang hanya boleh berada dalam masa partisipasi hingga hari ini dan tidak boleh tumpang tindih dengan rentang yang telah ada. Pada aktivitas yang dikonfigurasi berlaku, tanggal tersebut tidak dihitung sebagai hari layak maupun checklist selesai; aktivitas lain tetap berjalan normal. Catatan ini tidak ditampilkan pada rekap, Leader, atau PDF. Admin dapat mengoreksi catatan tersebut dengan alasan wajib yang tercatat pada audit.
 
 | Tanggal | Dhuha | Tahajud | Tilawah | Dzikir | Subuh |
@@ -309,4 +311,11 @@ Gamification, AI, notifikasi kompleks, integrasi eksternal, approval bertingkat,
 ## 20. Ringkasan
 
 LKS Santri Karya mendigitalisasi alur: **input aktivitas harian → hitung capaian → nilai individu → rekap leader → rekap departemen → laporan capaian spiritual**. Fokus versi pertama adalah alur yang lebih mudah digunakan, terstruktur, dan tidak bergantung pada spreadsheet manual.
+
+PDF rekap periode tertutup pada semua cakupan memiliki QR bukti penerbitan dengan kode dan rekam khusus versi isi laporan. Halaman publik hanya menampilkan jenis rekap, periode, kode, dan waktu penerbitan; QR tidak membuktikan keutuhan isi atau tanda tangan elektronik. Rekap periode aktif tetap sementara tanpa QR.
+
+Halaman QR rekap memberi tahu jika rekap dengan cakupan sama pernah diterbitkan sesudahnya; tidak menjamin data belum berubah sejak penerbitan. Rekam lama tanpa cakupan diberi status belum dapat dibandingkan. Waktu verifikasi individu dan rekap ditampilkan dalam WIB.
+# Penjelasan target pada rekap
+
+Rincian Rekap dan Riwayat menampilkan jumlah selesai, target aturan kategori, target berlaku, minimum dan persentase setiap aktivitas. Tanggal mulai partisipasi ditampilkan ketika lebih lambat dari awal periode. Penjelasan ini tidak mengubah perhitungan nilai.
 

@@ -38,6 +38,9 @@
         .signature-grid > div:last-child { padding-right: 0; }
         .signature-name { border-top: 1px solid #17313a; font-weight: bold; padding-top: 4px; }
         .signature-location { margin: 20px 0 7px; text-align: right; }
+        .signature-block { page-break-inside: avoid; }
+        .signature-qr { display: block; width: 72px; height: 72px; margin: 8px auto 6px; }
+        .verification-note { margin-top: 12px; text-align: center; font-size: 7pt; }
         .footer { border-top: 1px solid #dce2dc; color: #52646a; font-size: 6.5pt; margin-top: 18px; padding-top: 6px; }
     </style>
 </head>
@@ -57,8 +60,9 @@
     <h2 class="section-title">Rekap nilai peserta</h2>
     <table class="report-table"><thead><tr><th>Santri Karya</th><th>Departemen / Tim</th><th>Level</th>@foreach($activityColumns as $activity)<th>{{ $activity['name'] }}</th>@endforeach<th>Total</th><th>Nilai akhir</th><th>Predikat</th><th>Status</th><th>Rekomendasi</th></tr></thead><tbody>@foreach($rows as $row)<tr><td><strong>{{ $row['name'] }}</strong><br><span class="muted">{{ $row['gender'] === 'akhwat' ? 'Akhwat' : 'Ikhwan' }}</span></td><td>{{ $row['department'] ?: '—' }}<br><span class="muted">{{ $row['team'] ?: '—' }}</span></td><td>{{ $row['level'] === 'leader' ? 'Leader' : 'Staff' }}<br><span class="muted">{{ $row['category'] === 'magang' ? 'LKS Magang' : 'LKS Reguler' }} · Ambang {{ number_format($row['passing_threshold'], 0, ',', '.') }}%</span></td>@foreach($row['activities'] as $activity)<td class="activity-value">{{ $activity ? number_format($activity['percentage'], 0, ',', '.') . '%' : '—' }}</td>@endforeach<td class="activity-value">{{ number_format($row['total_score'], 0, ',', '.') }}</td><td class="activity-value">{{ number_format($row['final_percentage'], 1, ',', '.') }}%</td><td class="activity-value">{{ $row['grade'] ?? '—' }}</td><td class="{{ $row['final_status'] === 'tuntas' ? 'status-done' : 'status-open' }}">{{ $row['final_status'] === 'tuntas' ? 'Tuntas' : 'Belum tuntas' }}</td><td>{{ $row['recommendation'] }}</td></tr>@endforeach</tbody></table>
 
-    <p class="signature-location">{{ $signatureDate }}</p>
-    <section class="signature-grid">@foreach($signatories as $signatory)<div><p>{{ $loop->first ? 'Disetujui oleh,' : 'Diketahui oleh,' }}</p><p>{{ $signatory['title'] }}</p><p class="signature-name">{{ $signatory['name'] }}</p></div>@endforeach</section>
+    <section class="signature-block"><p class="signature-location">{{ $signatureDate }}</p>
+    <section class="signature-grid">@foreach($signatories as $signatory)<div><p>{{ $loop->first ? 'Disetujui oleh,' : 'Diketahui oleh,' }}</p><p>{{ $signatory['title'] }}</p>@if($verification)<img class="signature-qr" src="{{ $verificationQrDataUri }}" alt="QR verifikasi rekap">@endif<p class="signature-name">{{ $signatory['name'] }}</p></div>@endforeach</section>
+    <p class="verification-note">{{ $verification ? 'Verifikasi penerbitan: '.$verification->document_code : 'Dokumen sementara. QR tersedia setelah periode ditutup.' }}</p></section>
     <footer class="footer">Dokumen dibuat dari snapshot periode pada {{ $generatedAt }}. Nilai aktivitas dibatasi maksimal 100%; status akhir mengikuti ambang peserta.</footer>
 </body>
 </html>

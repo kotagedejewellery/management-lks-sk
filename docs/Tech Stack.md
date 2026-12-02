@@ -121,6 +121,7 @@ Kebutuhan produksi minimum:
 - `php artisan migrate --force` pada pipeline deployment.
 - Migration yang menyimpan aturan atau riwayat periode bersifat forward-only. Jangan memakai `migrate:rollback` sebagai strategi rollback produksi; pulihkan kode lalu gunakan migration korektif yang tidak menghapus data bila diperlukan.
 - Jalankan migration forward-only sebelum kode aplikasi yang memakai kolom kebijakan baru. Sampai migration tersedia, aplikasi harus mempertahankan perilaku historis yang aman dan tidak menerapkan aturan baru secara diam-diam.
+- Migration `2026_12_02_000002_add_weekly_target_capacity_to_lks_periods` menambahkan penanda aturan kapasitas mingguan; periode tertutup saat migrasi memakai aturan sebelumnya, sedangkan periode aktif dan periode baru memakai aturan baru. Jalankan migrasi sebelum kode baru dan cadangkan database sesuai prosedur deployment.
 - Brevo SMTP untuk tautan reset password; konfigurasi dan verifikasinya ada pada [Panduan Brevo untuk Email Reset Password](Email Reset Password.md).
 - Scheduler Laravel aktif untuk pekerjaan rutin masa depan; tidak diperlukan worker queue permanen sebelum ada job asynchronous yang disetujui.
 - Log aplikasi terpusat atau setidaknya rotasi log server.
@@ -129,3 +130,6 @@ Kebutuhan produksi minimum:
 
 API mobile, ekspor berat, notifikasi, atau laporan yang membutuhkan waktu lama dapat ditambahkan kemudian melalui queue dan API Laravel. Keduanya tidak dibangun lebih awal karena belum termasuk acceptance criteria MVP.
 
+QR rekap memakai BaconQrCode dan Dompdf yang sudah tersedia; penyimpanan verifikasi rekap memakai tabel PostgreSQL baru dengan migration forward-only.
+
+Urutan penerbitan rekap menggunakan BIGSERIAL PostgreSQL; migrasi hanya menambah kolom dan indeks tanpa menghapus data.

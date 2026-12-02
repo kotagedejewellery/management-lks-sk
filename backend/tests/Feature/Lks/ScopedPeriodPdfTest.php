@@ -3,6 +3,7 @@
 namespace Tests\Feature\Lks;
 
 use App\Models\LksPeriod;
+use App\Models\LksSummaryVerification;
 use App\Models\LksChecklist;
 use App\Models\PeriodParticipantSnapshot;
 use App\Models\PeriodActivity;
@@ -59,9 +60,18 @@ class ScopedPeriodPdfTest extends TestCase
         View::composer('pdf.lks-scoped-summary', function ($view) use (&$captured): void { $captured = $view->getData(); });
         $url = '/api/lks/admin/exports/periods/'.$period->id;
         $this->actingAs($admin)->get($url.'?report=department&department_id='.$department)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $verification = LksSummaryVerification::query()->sole();
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $captured['verificationQrDataUri']);
+        $this->get(route('lks.verification.summary', $verification))->assertOk()
+            ->assertSee('Rekap Departemen: Selling')->assertSee('Uji')->assertSee($verification->document_code)
+            ->assertDontSee('Leader')->assertDontSee('Staff');
+        $this->actingAs($admin)->get($url.'?report=department&department_id='.$department)->assertOk();
+        $this->assertSame(1, LksSummaryVerification::query()->count());
         $this->assertEqualsCanonicalizing(['Leader', 'Alpha', 'Staff'], $captured['rows']->pluck('name')->all());
         $this->assertSame('Aktivitas 7', $captured['activityColumns']->last()['name']);
         $html = view('pdf.lks-scoped-summary', $captured)->render();
+        $this->assertSame(2, substr_count($html, 'alt="QR verifikasi rekap"'));
+        $this->assertStringContainsString($verification->document_code, $html);
         $this->assertStringContainsString('Predikat', $html);
         $this->assertStringContainsString('Rekomendasi', $html);
         $this->assertStringContainsString('Aktivitas 7', $html);
@@ -81,6 +91,16 @@ class ScopedPeriodPdfTest extends TestCase
         $this->actingAs($admin)->getJson($url.'?report=unknown')->assertUnprocessable()->assertJsonValidationErrors('report');
         $this->actingAs($admin)->getJson($url.'?report=leaders&sort=unknown')->assertUnprocessable()->assertJsonValidationErrors('sort');
         $this->actingAs($admin)->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertSame(6, LksSummaryVerification::query()->count());
+        $staffSnapshot = PeriodParticipantSnapshot::query()->where('period_id', $period->id)->where('user_id', $staff->id)->firstOrFail();
+        $staffSnapshot->update(['participant_name_snapshot' => 'Staff berubah']);
+        $this->actingAs($admin)->get($url.'?report=department&department_id='.$department)->assertOk();
+        $this->assertSame(7, LksSummaryVerification::query()->count());
+        $staffSnapshot->update(['participant_name_snapshot' => 'Staff']);
+        $staffSnapshot->delete();
+        $this->actingAs($admin)->get($url.'?report=department&department_id='.$department)->assertOk();
+        $this->assertSame(8, LksSummaryVerification::query()->count());
+        $this->get(route('lks.verification.summary', $verification))->assertOk()->assertSee($verification->document_code);
         $this->actingAs($staff)->get($url.'?report=leaders')->assertForbidden();
         foreach (User::factory()->count(30)->create() as $member) {
             PeriodParticipantSnapshot::query()->create([
@@ -92,7 +112,12 @@ class ScopedPeriodPdfTest extends TestCase
         $largePdf = $this->actingAs($admin)->get($url.'?report=department&department_id='.$department)->assertOk();
         $this->assertGreaterThan(1, preg_match_all('/\/Type\s*\/Page\b/', $largePdf->getContent()));
         $period->update(['status' => 'active']);
+        $beforeActive = LksSummaryVerification::query()->count();
         $this->actingAs($admin)->get($url.'?report=leaders')->assertOk();
         $this->assertSame('active', $captured['period']->status);
+        $this->assertNull($captured['verification']);
+        $this->assertStringContainsString('QR tersedia setelah periode ditutup', view('pdf.lks-scoped-summary', $captured)->render());
+        $this->assertSame($beforeActive, LksSummaryVerification::query()->count());
+        $this->get(route('lks.verification.summary', $verification))->assertNotFound();
     }
 }

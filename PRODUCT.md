@@ -46,6 +46,7 @@ LKS operates in recurring, generally monthly periods. A Santri Karya checks comp
 - Period activation preserves participant and period configuration snapshots. Admin may correct one activity category's rules in an active period with a reason and a visible audit entry; stale forms and changes that conflict with recorded schedules or weekly limits, including when an exemption is disabled or removed, are rejected. A separate recording control lets an administrator pause or resume Santri checklist input without changing that lifecycle. Closed periods remain read-only.
 - Santri checklist input is read-only when an active period is paused or its date range has ended. Admin may correct a valid historical date while the period remains active; a closed period is read-only for everyone.
 - A participant added after a period starts records only from their snapshot participation date. Their target and minimum target are prorated to their remaining eligible dates; the addition is rejected when no eligible activity date remains. Previously closed periods retain their original non-prorated calculation.
+- For all participants in the active period and later periods, effective targets cannot exceed the number of eligible entries allowed by the weekly limit. The adjusted minimum retains its proportion, rounded up. Previously closed periods retain their prior calculation; the chosen rule stays with the period after closure.
 - A Santri Karya with an employment start date uses Magang rules until the three-month anniversary and Reguler rules from that anniversary onward; when the calendar date is absent, the anniversary is the last day of that month. Existing profiles without that date retain their stored category until an administrator supplies the date.
 - Each activity has independent Reguler and Magang rules for target, weekly limit, schedule, gender audience, active status, and menstruation dispensation. Magang always applies at Staff level; Admin edits one category default at a time, while the other category and active or closed period snapshots never change. An activity code becomes permanent after it is used in any period; its name may still be corrected and the change is audited.
 - Santri see an amber, textual dashboard reminder only when no applicable activity has been recorded today. Santri retain personal closed-period history without an annual statement or annual CSV, including a read-only view of their own dated checklist records. Leaders receive a yearly team statement and team CSV only from Riwayat Tim; its percentage column is exported as a spreadsheet number. The Admin dashboard adds an organization-wide final-period statement for a selected end-date range, downloadable as CSV, and routes a selected period to the existing authorized recap.
@@ -73,4 +74,11 @@ The product name is LKS Santri Karya. Individual LKS PDFs use the supplied origi
 ## Accessibility & Inclusion
 
 The web interface must be responsive for smartphone and desktop use, keyboard-operable, readable at browser zoom, and communicate completion state with text in addition to color.
+
+Closed-period organization, department, Leader, and Staff ranking PDFs carry a rekap-specific issuance QR. Public verification shows the report scope, period, code and issuance time without participant names or scores; it does not prove PDF integrity or certify signatures. Changed report content receives a separate verification record; active reports remain temporary.
+
+Public recap verification indicates when a later recap of the same scope has been issued; it cannot establish whether underlying data changed before another issuance. Records without a stored scope are labelled incomparable. Verification times are displayed in Asia/Jakarta.
+# Penjelasan target pada rekap
+
+- Rincian Rekap dan Riwayat menunjukkan target aturan periode, target berlaku dan jumlah selesai per aktivitas agar capaian dapat ditelusuri. Ini tidak mengubah rumus atau data historis.
 

@@ -53,6 +53,20 @@ class RecapController extends Controller
             $scores = $calculator->calculatePeriod($period, leaderUserId: $viewer->getKey());
         }
 
+        $activitiesById = $period->periodActivities->keyBy('id');
+        $scores = $scores->map(function (array $score) use ($activitiesById): array {
+            $score['activities'] = $score['activities']->map(function (array $activity) use ($activitiesById, $score): array {
+                $rule = $activitiesById->get($activity['id']);
+                $activity['configured_target_count'] = $score['category'] === 'magang'
+                    ? ($rule->magang_target_count ?? $rule->target_count)
+                    : $rule->target_count;
+
+                return $activity;
+            });
+
+            return $score;
+        });
+
         return response()->json(['data' => [
             'period' => [
                 'id' => $period->getKey(),

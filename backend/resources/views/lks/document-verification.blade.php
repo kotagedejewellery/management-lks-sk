@@ -21,10 +21,23 @@
 <body>
     <main>
         <div class="mark" aria-hidden="true">✓</div>
-        <h1>Dokumen ini Resmi &amp; Sah</h1>
-        <p>Dokumen LKS ini diterbitkan oleh sistem dan telah terverifikasi.</p>
+        @if($summary ?? false)
+            <h1>Rekap diterbitkan oleh sistem</h1>
+            <p>{{ $verification->report_title }} · {{ $verification->period->name }}</p>
+            <p>QR ini menunjukkan penerbitan, bukan keutuhan isi atau tanda tangan elektronik.</p>
+            @if($hasNewer === null)
+                <p>Riwayat penerbitan untuk dokumen ini belum dapat dibandingkan.</p>
+            @elseif($hasNewer)
+                <p>Ada rekap sejenis yang diterbitkan setelah dokumen ini. Hubungi Admin untuk dokumen terbaru.</p>
+            @else
+                <p>Belum ada rekap sejenis yang diterbitkan setelah dokumen ini. Data mungkin telah berubah.</p>
+            @endif
+        @else
+            <h1>Dokumen ini Resmi &amp; Sah</h1>
+            <p>Dokumen LKS ini diterbitkan oleh sistem dan telah terverifikasi.</p>
+        @endif
         <div class="code"><p>Kode verifikasi</p><strong>{{ $verification->document_code }}</strong></div>
-        <small>Diterbitkan {{ $verification->issued_at->locale('id')->translatedFormat('j F Y, H:i') }} WIB</small>
+        <small>Diterbitkan {{ $verification->issued_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H:i') }} WIB</small>
     </main>
 </body>
 </html>

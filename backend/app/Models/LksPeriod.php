@@ -24,7 +24,7 @@ class LksPeriod extends Model
             'activated_at' => 'datetime',
             'closed_at' => 'datetime',
             'recording_enabled' => 'boolean',
-            'target_proration_enabled' => 'boolean',
+            'target_proration_enabled' => 'boolean', 'weekly_target_capacity_enabled' => 'boolean',
             'final_passing_threshold' => 'decimal:2',
             'staff_passing_threshold' => 'decimal:2',
             'magang_passing_threshold' => 'decimal:2',

@@ -103,6 +103,7 @@ Folder merupakan batas pengelompokan, bukan alasan membuat abstraction tambahan.
 - Admin menyalin aktivitas master ke konfigurasi periode dan mengatur target/bobot.
 - Aktivasi periode secara atomik memvalidasi konfigurasi lalu membuat snapshot peserta aktif.
 - Santri mengisi checklist pada periode aktif sesuai hak dan rentang tanggal. Snapshot peserta yang masuk belakangan membatasi tanggal awal checklist sekaligus menjadi dasar prorata target; penambahan ditolak apabila tidak ada hari aktivitas layak tersisa.
+- `weekly_target_capacity_enabled` menyimpan versi perhitungan pada periode. Versi baru membatasi target seluruh peserta sesuai kapasitas mingguan, sedangkan periode yang telah ditutup saat migrasi tetap memakai perhitungan sebelumnya.
 - Penutupan periode mengunci perubahan melalui Policy/Service dan mencatat audit.
 
 ### 4.4 Reporting
@@ -249,3 +250,6 @@ Semua perubahan antarmuka berikutnya wajib mengikuti `AGENTS.md`: jalankan `impe
 
 Tidak satu pun evolusi ini diinisialisasi pada MVP agar scope tetap sesuai PRD.
 
+Verifikasi rekap disimpan pada tabel lks_summary_verifications terpisah dari verifikasi individu. Identitas periode dan fingerprint isi menentukan rekam yang dipakai ulang; URL publik khusus menampilkan metadata terbatas tanpa isi laporan.
+
+Migrasi forward-only menambahkan scope_key dan urutan penerbitan pada verifikasi rekap. Scope membedakan organisasi, Leader, Staff, dan departemen berdasarkan ID, sedangkan fingerprint versi menyertakan hash logo; rekam lama tanpa scope tetap aman dan tidak disimpulkan statusnya.

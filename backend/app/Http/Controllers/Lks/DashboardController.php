@@ -121,9 +121,9 @@ class DashboardController extends Controller
                 && ($participant === null || $activity->allowedWeekdaysFor($participant) === [] || in_array($selectedDate->isoWeekday(), $activity->allowedWeekdaysFor($participant), true)))
             ->map(function ($activity) use ($participant, $calculator, $period, $holidayDates, $holiday, $recordedDatesByActivity, $isDispensationDate, $dispensationDates, $recordingAvailable, $selectedDate, $checklists): array {
                 $checklist = $participant?->checklists->firstWhere('period_activity_id', $activity->getKey());
-                $rule = $calculator->effectiveTargets($activity, $period, $holidayDates, $participant);
                 $maxPerWeek = $participant === null ? null : $activity->maxPerWeekFor($participant);
                 $menstruationExempt = $participant !== null && $activity->menstruationExemptFor($participant);
+                $rule = $calculator->effectiveTargets($activity, $period, $holidayDates, $participant, $menstruationExempt ? $dispensationDates : []);
                 $allowedWeekdays = $participant === null ? [] : $activity->allowedWeekdaysFor($participant);
                 $isCompleted = $checklist?->is_completed ?? false;
                 $recordedDates = $recordedDatesByActivity->get($activity->getKey(), []);

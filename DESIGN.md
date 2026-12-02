@@ -75,3 +75,10 @@ The individual Leader report identifies participants included in the selected pe
 Every rekap period selector retains all periods available to its current role and scope: an active period first, followed by closed periods from newest to oldest. Native option groups distinguish **Periode aktif** from **Riwayat periode**. Choosing a closed period never removes the active period from that selector; if a selected period becomes unavailable, the view returns to the newest allowed period with an explanation.
 
 Period detail groups its three completion thresholds under one **Ambang tuntas** block. On phones, the block spans a full grid row and the recording controls may wrap rather than overflow. The reversible recording action is a distinct secondary control, while **Tutup periode** remains visually separated as the irreversible action.
+
+Closed-period recap PDFs show the same issuance QR beside both officials, together with the verification code; active-period PDFs explain that verification becomes available after closure. Public recap verification identifies the report and period without personal scores and states that the QR does not prove document integrity.
+
+Public recap verification distinguishes later issuance in the same report scope from records whose scope is unknown and does not claim that the latest issuance reflects current data. Verification times use Asia/Jakarta.
+# Rincian target capaian
+
+Rincian capaian pada Rekap dan Riwayat menampilkan jumlah selesai, target berlaku, minimum, target aturan periode, dan persentase per aktivitas. Riwayat juga menyebut tanggal mulai jika peserta masuk setelah periode dimulai. Target aturan adalah konfigurasi kategori peserta; target berlaku dapat disesuaikan oleh jadwal, tanggal masuk, libur, atau dispensasi.

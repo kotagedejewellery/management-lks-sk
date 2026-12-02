@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DocumentSignatory;
 use App\Models\LksDocumentVerification;
 use App\Models\LksPeriod;
+use App\Models\LksSummaryVerification;
 use App\Models\PeriodParticipantSnapshot;
 use App\Services\LksParticipantRanking;
 use App\Services\LksScoreCalculator;
@@ -89,11 +90,19 @@ class LksExportController extends Controller
                 'leaders' => 'Rekap Leader',
                 'staff' => 'Peringkat Staff Ikhwan dan Akhwat',
             };
+            $rankings = $ranking->forScores($scores);
+            $signatories = $this->signatoriesForPeriod($period);
+            $verification = $this->summaryVerification($period, $title, [$report, $departmentId], [
+                $report, $departmentId, $report === 'leaders' ? ($filters['sort'] ?? 'individual') : null,
+                $selected, $columns, $report === 'staff' ? $rankings : [],
+                $report === 'leaders' ? $teamAverages->only($selected->pluck('user_id')->all()) : [], $signatories,
+            ]);
             return Pdf::loadView('pdf.lks-scoped-summary', [
                 'period' => $period, 'title' => $title, 'report' => $report, 'rows' => $selected, 'activityColumns' => $columns,
-                'rankings' => $ranking->forScores($scores), 'teamAverages' => $teamAverages,
+                'rankings' => $rankings, 'teamAverages' => $teamAverages,
                 'organizationName' => config('lks-export.organization_name'), 'logoPath' => $this->logoPath(), 'generatedAt' => now()->format('d-m-Y H:i'),
-                'signatories' => $this->signatoriesForPeriod($period), 'signatureDate' => $this->signatureDate($period),
+                'signatories' => $signatories, 'signatureDate' => $this->signatureDate($period),
+                'verification' => $verification, 'verificationQrDataUri' => $verification ? $this->verificationQrDataUri(route('lks.verification.summary', $verification)) : null,
             ])->setPaper('a4', 'landscape')->download($this->fileName('rekap-lks', $period->name.'-'.$title));
         }
         $activityColumns = $period->periodActivities()
@@ -103,6 +112,9 @@ class LksExportController extends Controller
             ->map(fn ($activity): array => ['id' => $activity->getKey(), 'name' => $activity->activity_name_snapshot])
             ->values();
         $rows = $scores->map(fn (array $score): array => $this->reportRow($score, $activityColumns));
+        $rankings = $ranking->forScores($scores);
+        $signatories = $this->signatoriesForPeriod($period);
+        $verification = $this->summaryVerification($period, 'Rekap seluruh organisasi', ['all', null], [$rows, $activityColumns, $rankings, $signatories]);
 
         return Pdf::loadView('pdf.lks-period-summary', [
             'period' => $period,
@@ -117,8 +129,10 @@ class LksExportController extends Controller
             ],
             'activityColumns' => $activityColumns,
             'rows' => $rows,
-            'rankings' => $ranking->forScores($scores),
-            'signatories' => $this->signatoriesForPeriod($period),
+            'rankings' => $rankings,
+            'signatories' => $signatories,
+            'verification' => $verification,
+            'verificationQrDataUri' => $verification ? $this->verificationQrDataUri(route('lks.verification.summary', $verification)) : null,
             'signatureDate' => $this->signatureDate($period),
             'generatedAt' => now()->format('d-m-Y H:i'),
         ])->setPaper('a4', 'landscape')->download($this->fileName('rekap-lks', $period->name));
@@ -159,6 +173,21 @@ class LksExportController extends Controller
                     'issued_at' => now(),
                 ];
             },
+        );
+    }
+
+    private function summaryVerification(LksPeriod $period, string $title, array $scope, array $content): ?LksSummaryVerification
+    {
+        if ($period->status !== 'closed') return null;
+
+        $logoPath = $this->logoPath();
+        $logoHash = $logoPath === null ? null : hash_file('sha256', $logoPath);
+        $fingerprint = hash('sha256', json_encode([$title, $period->name, $period->start_date->toDateString(), $period->end_date->toDateString(), config('lks-export.organization_name'), $this->signatureDate($period), $logoHash, $content], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        $scopeKey = hash('sha256', json_encode($scope, JSON_THROW_ON_ERROR));
+
+        return LksSummaryVerification::query()->firstOrCreate(
+            ['period_id' => $period->getKey(), 'content_fingerprint' => $fingerprint],
+            ['report_title' => $title, 'scope_key' => $scopeKey, 'public_token' => Str::lower(Str::random(40)), 'document_code' => 'LKS-'.Str::upper(Str::random(10)), 'issued_at' => now()],
         );
     }
 

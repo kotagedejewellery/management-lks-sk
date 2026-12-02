@@ -19,6 +19,10 @@
         .signature { display: table; width: 100%; margin-top: 24px; table-layout: fixed; }
         .signature div { display: table-cell; width: 50%; text-align: center; }
         .signature strong { display: block; margin: 30px 35px 0; border-top: 1px solid #17313a; }
+        .signature-block { page-break-inside: avoid; }
+        .signature .signature-qr { display: block; width: 72px; height: 72px; margin: 8px auto 0; }
+        .signature .has-qr strong { margin-top: 6px; }
+        .verification-note { margin-top: 12px; text-align: center; font-size: 7pt; }
     </style>
 </head>
 <body>
@@ -60,7 +64,8 @@
         @empty<tr><td colspan="7">Tidak ada peserta dalam laporan ini.</td></tr>@endforelse
         </tbody></table>
     @endif
-    <p style="text-align:right; margin-top:24px">{{ $signatureDate }}</p>
-    <section class="signature">@foreach($signatories as $signatory)<div><p>{{ $loop->first ? 'Disetujui oleh,' : 'Diketahui oleh,' }}</p><p>{{ $signatory['title'] }}</p><strong>{{ $signatory['name'] }}</strong></div>@endforeach</section>
+    <section class="signature-block"><p style="text-align:right; margin-top:24px">{{ $signatureDate }}</p>
+    <section class="signature">@foreach($signatories as $signatory)<div class="{{ $verification ? 'has-qr' : '' }}"><p>{{ $loop->first ? 'Disetujui oleh,' : 'Diketahui oleh,' }}</p><p>{{ $signatory['title'] }}</p>@if($verification)<img class="signature-qr" src="{{ $verificationQrDataUri }}" alt="QR verifikasi rekap">@endif<strong>{{ $signatory['name'] }}</strong></div>@endforeach</section>
+    <p class="verification-note">{{ $verification ? 'Verifikasi penerbitan: '.$verification->document_code : 'Dokumen sementara. QR tersedia setelah periode ditutup.' }}</p></section>
 </body>
 </html>

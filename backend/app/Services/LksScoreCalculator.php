@@ -273,21 +273,42 @@ class LksScoreCalculator
             }
         }
 
-        if ($dispensationDates === [] || $effectiveTarget === 0) {
-            return ['target_count' => $effectiveTarget, 'minimum_target_count' => $effectiveMinimum, 'category' => $magang ? 'magang' : 'regular'];
+        if ($dispensationDates !== [] && $effectiveTarget > 0) {
+            $normalEligibleDays = $this->eligibleDays($eligibleStart, $period->end_date, $weekdays, $holidays);
+            $adjustedEligibleDays = $this->eligibleDays($eligibleStart, $period->end_date, $weekdays, $holidays + array_fill_keys($dispensationDates, true));
+            if ($normalEligibleDays === 0 || $adjustedEligibleDays === 0) {
+                return ['target_count' => 0, 'minimum_target_count' => 0, 'category' => $magang ? 'magang' : 'regular'];
+            }
+
+            $adjustedTarget = min($adjustedEligibleDays, (int) ceil($effectiveTarget * $adjustedEligibleDays / $normalEligibleDays));
+            $effectiveMinimum = min($adjustedTarget, (int) ceil($effectiveMinimum / $effectiveTarget * $adjustedTarget));
+            $effectiveTarget = $adjustedTarget;
         }
 
-        $normalEligibleDays = $this->eligibleDays($eligibleStart, $period->end_date, $weekdays, $holidays);
-        $adjustedEligibleDays = $this->eligibleDays($eligibleStart, $period->end_date, $weekdays, $holidays + array_fill_keys($dispensationDates, true));
-        if ($normalEligibleDays === 0 || $adjustedEligibleDays === 0) {
-            return ['target_count' => 0, 'minimum_target_count' => 0, 'category' => $magang ? 'magang' : 'regular'];
+        $weeklyLimit = $participant?->category_snapshot === 'magang' ? $activity->magang_max_per_week : $activity->max_per_week;
+        if ($period->weekly_target_capacity_enabled === true
+            && $participant !== null
+            && $weeklyLimit !== null && $effectiveTarget > 0) {
+            $excluded = $holidays + array_fill_keys($dispensationDates, true);
+            $daysByWeek = [];
+            $date = $eligibleStart->copy();
+            $end = Carbon::parse($period->end_date)->startOfDay();
+            while ($date->lte($end)) {
+                if (($weekdays === [] || in_array($date->isoWeekday(), $weekdays, true)) && ! isset($excluded[$date->toDateString()])) {
+                    $week = $date->copy()->startOfWeek()->toDateString();
+                    $daysByWeek[$week] = ($daysByWeek[$week] ?? 0) + 1;
+                }
+                $date->addDay();
+            }
+            $capacity = array_sum(array_map(fn (int $days): int => min($days, (int) $weeklyLimit), $daysByWeek));
+            $cappedTarget = min($effectiveTarget, $capacity);
+            $effectiveMinimum = min($cappedTarget, (int) ceil($effectiveMinimum / $effectiveTarget * $cappedTarget));
+            $effectiveTarget = $cappedTarget;
         }
-
-        $adjustedTarget = min($adjustedEligibleDays, (int) ceil($effectiveTarget * $adjustedEligibleDays / $normalEligibleDays));
 
         return [
-            'target_count' => $adjustedTarget,
-            'minimum_target_count' => min($adjustedTarget, (int) ceil($effectiveMinimum / $effectiveTarget * $adjustedTarget)),
+            'target_count' => $effectiveTarget,
+            'minimum_target_count' => $effectiveMinimum,
             'category' => $magang ? 'magang' : 'regular',
         ];
     }

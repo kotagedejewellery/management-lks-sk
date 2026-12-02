@@ -1205,7 +1205,8 @@ function renderHistoryParticipantDetail(participant, { label = 'Nilai akhir', in
   const exportLink = includeExport && historyRecapData?.period?.id
     ? `<a class="text-action export-pdf-link" href="${apiBase}/exports/personal/${encodeURIComponent(historyRecapData.period.id)}" data-export-pdf>Preview PDF LKS <svg><use href="#icon-arrow"/></svg></a>`
     : '';
-  return `<section class="history-participant-detail"><div class="history-score"><span>${escapeHtml(label)}</span><strong>${percentage(participant.final_percentage)}</strong><small>Ambang tuntas ${percentage(participant.passing_threshold)}</small><small>${grade}</small>${statusBadge(participantStatus(participant))}</div>${recommendation}${activities ? `<ul class="history-activity-list">${activities}</ul>` : '<p class="history-empty-detail">Tidak ada aktivitas yang berlaku untuk peserta ini.</p>'}${exportLink}</section>`;
+  const startNote = participationStartNote(participant, historyRecapData?.period);
+  return `<section class="history-participant-detail"><div class="history-score"><span>${escapeHtml(label)}</span><strong>${percentage(participant.final_percentage)}</strong><small>Ambang tuntas ${percentage(participant.passing_threshold)}</small>${startNote ? `<small>${escapeHtml(startNote.replace(/^ - /, ''))}</small>` : ''}<small>${grade}</small>${statusBadge(participantStatus(participant))}</div>${recommendation}${activities ? `<ul class="history-activity-list">${activities}</ul>` : '<p class="history-empty-detail">Tidak ada aktivitas yang berlaku untuk peserta ini.</p>'}${exportLink}</section>`;
 }
 
 function renderPersonalChecklistHistory(period) {
@@ -1748,7 +1749,7 @@ function renderReportTrend(dimension) {
 }
 
 function renderRecapActivities(participant) {
-  return participant.activities?.map((activity) => `<li><span><strong>${escapeHtml(activity.name)}</strong><small>${activity.completed_count}/${activity.target_count} kali · minimum ${activity.minimum_target_count} kali</small></span><span>${statusBadge(activity.status)}<strong>${percentage(activity.percentage)}</strong></span></li>`).join('') ?? '';
+  return participant.activities?.map((activity) => `<li><span><strong>${escapeHtml(activity.name)}</strong><small>Selesai ${escapeHtml(activity.completed_count)} dari target berlaku ${escapeHtml(activity.target_count)} kali · minimum ${escapeHtml(activity.minimum_target_count)} kali${activity.configured_target_count != null ? ` · target aturan ${escapeHtml(activity.configured_target_count)} kali` : ''}</small></span><span>${statusBadge(activity.status)}<strong>${percentage(activity.percentage)}</strong></span></li>`).join('') ?? '';
 }
 
 function openRecapDetail(participantId) {

@@ -6,15 +6,15 @@
     "semantic_hash": ""
   },
   "PRODUCT.md": {
-    "mtime": 1796178024.5444152,
-    "seen": 1796178135.9340005,
-    "ast_hash": "f3b62caca5bb14e1507ddc66395c1812",
+    "mtime": 1796193965.539755,
+    "seen": 1796194383.2802043,
+    "ast_hash": "9018c96a2f5df75ee10bd3a7097c08dc",
     "semantic_hash": ""
   },
   "docs/Architecture System.md": {
-    "mtime": 1796178204.2950351,
-    "seen": 1796178221.3741643,
-    "ast_hash": "40eb52b8832405f799d10c9af1feb16a",
+    "mtime": 1796193965.5428972,
+    "seen": 1796194383.2802134,
+    "ast_hash": "5ca2e193c255ec9a3af51c6529be351e",
     "semantic_hash": ""
   },
   "docs/Database Design.md": {
@@ -24,15 +24,15 @@
     "semantic_hash": ""
   },
   "docs/PRD.md": {
-    "mtime": 1796178024.5478656,
-    "seen": 1796178135.934043,
-    "ast_hash": "512825d85342f2c2c46bdcad747847df",
+    "mtime": 1796193965.5407572,
+    "seen": 1796194383.2802281,
+    "ast_hash": "645058ebc0d8923447885ff869b9dc35",
     "semantic_hash": ""
   },
   "docs/Tech Stack.md": {
-    "mtime": 1796178024.5622916,
-    "seen": 1796178135.9340503,
-    "ast_hash": "684c26f378be3689819994e982dee797",
+    "mtime": 1796192317.9374392,
+    "seen": 1796192792.997196,
+    "ast_hash": "4f13d6db17f4528b4a9913287eec6017",
     "semantic_hash": ""
   },
   "backend/app/Actions/Fortify/CreateNewUser.php": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "backend/routes/web.php": {
-    "mtime": 1796174459.6096966,
-    "seen": 1796174610.3520644,
-    "ast_hash": "b174b692b3b39d8625b84eecc18fba3f",
+    "mtime": 1796184833.4746463,
+    "seen": 1796185089.8205044,
+    "ast_hash": "7ae9cb6c2029097afc8cabd9f219bf8e",
     "semantic_hash": ""
   },
   "backend/tests/Feature/Auth/AuthenticationTest.php": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "frontend/app.js": {
-    "mtime": 1796182764.3953846,
-    "seen": 1796182800.7275808,
-    "ast_hash": "0677034a4c41b7376bec5a1a41795f52",
+    "mtime": 1796185883.832489,
+    "seen": 1796186432.536175,
+    "ast_hash": "4aadaa29c9df1cbbadb27fa94e0eea5b",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/frontend-index-html.md": {
@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "backend/app/Models/LksPeriod.php": {
-    "mtime": 1793235680.4469924,
-    "seen": 1793235772.0664248,
-    "ast_hash": "d8ab5a408f096f8456c396476d3b1bb7",
+    "mtime": 1796191777.8714747,
+    "seen": 1796191895.9333398,
+    "ast_hash": "b21e00473b816da3d58aafc4d4381cc2",
     "semantic_hash": ""
   },
   "backend/app/Models/PeriodActivity.php": {
@@ -774,9 +774,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/DashboardController.php": {
-    "mtime": 1795165482.2204604,
-    "seen": 1795165527.1000955,
-    "ast_hash": "d27f86e11cff24739622ffbe37e9d758",
+    "mtime": 1796193935.3975782,
+    "seen": 1796194383.2797852,
+    "ast_hash": "664c44f5144c61e84b0e8ee2cd0804c9",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/PeriodController.php": {
@@ -822,15 +822,15 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/RecapController.php": {
-    "mtime": 1796090303.393639,
-    "seen": 1796090740.7718413,
-    "ast_hash": "e111ce778ae9fc1e6fd2580e5b175bc5",
+    "mtime": 1796185883.8284872,
+    "seen": 1796186432.535588,
+    "ast_hash": "dd28a8b81f5de51f26b2a44504f3e47a",
     "semantic_hash": ""
   },
   "backend/app/Services/LksScoreCalculator.php": {
-    "mtime": 1796030530.3216302,
-    "seen": 1796030774.0406492,
-    "ast_hash": "a7633889c52d59e0acdb1fed55ac0251",
+    "mtime": 1796193935.3985603,
+    "seen": 1796194383.2798982,
+    "ast_hash": "a9ae9085481596c243a028f0af20c804",
     "semantic_hash": ""
   },
   ".impeccable/critique/2026-09-29T06-52-35Z__frontend-index-html.md": {
@@ -858,8 +858,8 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Lks/LksCoreTest.php": {
-    "mtime": 1796090521.4293537,
-    "seen": 1796090740.7723455,
+    "mtime": 1796186033.1985514,
+    "seen": 1796186432.5361333,
     "ast_hash": "e1bffc687449e36172dc0eefe3c4845f",
     "semantic_hash": ""
   },
@@ -918,9 +918,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Unit/EffectiveActivityTargetTest.php": {
-    "mtime": 1793927380.0582438,
-    "seen": 1793927695.4289253,
-    "ast_hash": "7d7335eacf4899f70743c42bdea24e0d",
+    "mtime": 1796193975.1916246,
+    "seen": 1796194383.2801702,
+    "ast_hash": "b1ecb65c2f830a594edfca94e401b505",
     "semantic_hash": ""
   },
   "backend/public/brand/apple-touch-icon.png": {
@@ -960,9 +960,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/LksExportController.php": {
-    "mtime": 1796179267.5725386,
-    "seen": 1796179568.8614388,
-    "ast_hash": "e60f912c8fee74e5705801ca734cfa45",
+    "mtime": 1796184894.9055753,
+    "seen": 1796185089.8199787,
+    "ast_hash": "e8dc278995bd45d66062cd2bc12d841e",
     "semantic_hash": ""
   },
   "backend/config/lks-export.php": {
@@ -978,15 +978,15 @@
     "semantic_hash": ""
   },
   "backend/resources/views/pdf/lks-period-summary.blade.php": {
-    "mtime": 1796177857.3132796,
-    "seen": 1796178135.933861,
-    "ast_hash": "73dcec0cf2010281f8db0e1e54d6d99d",
+    "mtime": 1796183906.8656843,
+    "seen": 1796184025.6592662,
+    "ast_hash": "afa090bc7ed3423995e43da33665ad01",
     "semantic_hash": ""
   },
   "docs/PDF Export LKS.md": {
-    "mtime": 1796179463.0622704,
-    "seen": 1796179568.8622253,
-    "ast_hash": "fe76078c4591f5933d3fab8582b0d238",
+    "mtime": 1796185013.220858,
+    "seen": 1796185089.8207064,
+    "ast_hash": "ff4b43b1ba1d428cbb0582dd408a8c38",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/DocumentSignatoryController.php": {
@@ -1056,9 +1056,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Lks/DocumentVerificationController.php": {
-    "mtime": 1792047673.633039,
-    "seen": 1792048307.1636362,
-    "ast_hash": "6f4428ebae25034ff16066f04981da9c",
+    "mtime": 1796184881.7896924,
+    "seen": 1796185089.8199642,
+    "ast_hash": "40012250fe3242176ad24127f91d7c64",
     "semantic_hash": ""
   },
   "backend/app/Models/LksDocumentVerification.php": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "backend/resources/views/lks/document-verification.blade.php": {
-    "mtime": 1793668683.0528631,
-    "seen": 1793668735.9830236,
-    "ast_hash": "f1e2cf18d5ca7a64d923b877a12c4113",
+    "mtime": 1796184881.7925858,
+    "seen": 1796185089.8203933,
+    "ast_hash": "0fa8ddd2f6fde7ef1e27d87bb18a37c0",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_10_15_000002_remove_legacy_signature_uploads.php": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1796181763.2630007,
-    "seen": 1796181803.0865915,
-    "ast_hash": "0e703ea671500a1fca65602e89584daa",
+    "mtime": 1796186162.1575375,
+    "seen": 1796186432.536196,
+    "ast_hash": "738305cfd532db43ad3a297627171ec9",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_10_16_000001_add_recording_enabled_to_lks_periods_table.php": {
@@ -1200,9 +1200,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Lks/PersonalChecklistHistoryTest.php": {
-    "mtime": 1796174081.9278474,
-    "seen": 1796174118.9935381,
-    "ast_hash": "ea822867101a2e906b8a2de73849c280",
+    "mtime": 1796193935.4015584,
+    "seen": 1796194383.2801566,
+    "ast_hash": "e71001381901f17620d40773d500fddd",
     "semantic_hash": ""
   },
   "frontend/tests/personal-checklist-history.test.cjs": {
@@ -1212,21 +1212,21 @@
     "semantic_hash": ""
   },
   "scripts/test-personal-history.sh": {
-    "mtime": 1796177966.3587508,
-    "seen": 1796178135.9339776,
-    "ast_hash": "ab9c7c3adfe00714ea1b6687a946f96e",
+    "mtime": 1796184931.9855738,
+    "seen": 1796185089.82065,
+    "ast_hash": "ba4790e0b1c4a9cdea505a716a17701c",
     "semantic_hash": ""
   },
   "backend/resources/views/pdf/lks-scoped-summary.blade.php": {
-    "mtime": 1796179476.2512338,
-    "seen": 1796179568.8620334,
-    "ast_hash": "c948a5c73fac9a34b8be815bc460ef9b",
+    "mtime": 1796183901.7114623,
+    "seen": 1796184025.6592703,
+    "ast_hash": "655edf9b207af7dbe3b7f1be0d08ffd6",
     "semantic_hash": ""
   },
   "backend/tests/Feature/Lks/ScopedPeriodPdfTest.php": {
-    "mtime": 1796179333.4920974,
-    "seen": 1796179568.8620899,
-    "ast_hash": "83cb9edb82595ca287a69889f14d8cfa",
+    "mtime": 1796184040.1078768,
+    "seen": 1796184090.432378,
+    "ast_hash": "f7489d2dce55fefde29a6e6ce3201e59",
     "semantic_hash": ""
   },
   "frontend/tests/report-pdf-controls.test.cjs": {
@@ -1239,6 +1239,36 @@
     "mtime": 1796182778.2599735,
     "seen": 1796182800.7275927,
     "ast_hash": "ed7220ea7a0c5f71081ffd0dc7e9120d",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/LksSummaryVerification.php": {
+    "mtime": 1796184830.7267938,
+    "seen": 1796185089.8200712,
+    "ast_hash": "28437d57ae30583068383e97b71a5aae",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_02_000000_create_lks_summary_verifications_table.php": {
+    "mtime": 1796184109.5067382,
+    "seen": 1796184213.4423997,
+    "ast_hash": "c6d2e45959ace9036efb25cbca904e4b",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_02_000001_add_summary_verification_scope.php": {
+    "mtime": 1796184842.6653814,
+    "seen": 1796185089.8202941,
+    "ast_hash": "90e484931a20a1c5468eefc1af3b1b92",
+    "semantic_hash": ""
+  },
+  "backend/tests/Feature/Lks/SummaryVerificationTest.php": {
+    "mtime": 1796184927.2810726,
+    "seen": 1796185089.820544,
+    "ast_hash": "4fea746bb6a72765f41ac37770b45975",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_02_000002_add_weekly_target_capacity_to_lks_periods.php": {
+    "mtime": 1796192274.1975882,
+    "seen": 1796192792.9968884,
+    "ast_hash": "2aea45b0d901984e602b477c3e35bfd0",
     "semantic_hash": ""
   }
 }

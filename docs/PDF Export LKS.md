@@ -42,3 +42,7 @@ Rekomendasi memakai hasil kalkulator nilai yang sama untuk LKS Saya, rekap, dan 
 - Seluruh aktivitas tuntas: apresiasi dan arahan mempertahankan konsistensi.
 
 Selama periode aktif, rekomendasi diperbarui dari checklist. Saat periode ditutup, rekomendasi akhir disimpan pada snapshot peserta agar riwayat dan PDF berikutnya tetap sama.
+
+PDF rekap semua cakupan pada periode tertutup memiliki QR bukti penerbitan dan kode di area pengesahan. QR yang sama muncul pada dua pejabat dan membuka halaman publik dengan jenis rekap, periode, kode, dan waktu penerbitan; tidak menampilkan peserta atau nilai. Rekap dengan isi berubah memiliki rekam berbeda, sedangkan rekam lama tetap menunjukkan penerbitan terdahulu. Periode aktif tidak memiliki QR. QR tidak membuktikan isi PDF tidak diubah maupun menjadi tanda tangan elektronik tersertifikasi.
+
+Halaman QR menyatakan bila rekap pada cakupan yang sama diterbitkan kemudian; ini hanya perbandingan penerbitan, bukan jaminan data terkini. Rekam lama yang tidak memiliki identitas cakupan ditandai belum dapat dibandingkan. Perubahan logo menghasilkan fingerprint baru, dan waktu penerbitan ditampilkan dalam WIB.
