@@ -254,7 +254,9 @@ Admin dapat menghapus permanen akun Santri Karya beserta catatan LKS-nya setelah
 | BR-05 | Status aktivitas ditentukan oleh pencapaian target. |
 | BR-06 | Standar ketercapaian keseluruhan mengikuti konfigurasi LKS yang berlaku. |
 | BR-07 | Rekap departemen bersumber dari data LKS anggota departemen tersebut. |
-| BR-08 | Data periode selesai tetap disimpan sebagai riwayat. |
+| BR-08 | Data periode selesai tetap disimpan sebagai riwayat. Santri Reguler dan Magang dapat melihat checklist pribadi per tanggal pada periode tertutup dalam mode baca saja; catatan yang tidak dihitung tetap ditampilkan beserta keterangannya. |
+
+Admin dapat memilih preview PDF rekap seluruh organisasi, satu departemen berdasarkan snapshot periode, seluruh peserta Leader, atau peringkat Staff Ikhwan dan Akhwat. Peringkat menggunakan aturan Staff tertinggi dan terendah yang sudah ada; dokumen periode aktif diberi label sementara.
 | BR-09 | PDF individu dari periode tertutup memiliki QR verifikasi. Rekam verifikasi diterbitkan sekali untuk setiap peserta dan periode, lalu dipakai ulang pada preview maupun unduhan berikutnya. |
 
 ## 15. Halaman minimum

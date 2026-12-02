@@ -44,6 +44,7 @@ let selectedReportDimension = 'department';
 let selectedTrendGroupId = '';
 let leaderTrendView = 'leader_individual';
 let leaderReportSort = 'individual';
+let reportPdfState = { periodId: '', type: 'all', department: '' };
 let leaderCaptureMode = false;
 let recapDepartmentFilter = '';
 let recapTeamFilter = '';
@@ -1207,6 +1208,54 @@ function renderHistoryParticipantDetail(participant, { label = 'Nilai akhir', in
   return `<section class="history-participant-detail"><div class="history-score"><span>${escapeHtml(label)}</span><strong>${percentage(participant.final_percentage)}</strong><small>Ambang tuntas ${percentage(participant.passing_threshold)}</small><small>${grade}</small>${statusBadge(participantStatus(participant))}</div>${recommendation}${activities ? `<ul class="history-activity-list">${activities}</ul>` : '<p class="history-empty-detail">Tidak ada aktivitas yang berlaku untuk peserta ini.</p>'}${exportLink}</section>`;
 }
 
+function renderPersonalChecklistHistory(period) {
+  const start = escapeHtml(period.start_date.slice(0, 10));
+  const end = escapeHtml(period.end_date.slice(0, 10));
+  return `<details class="history-checklist"><summary>Lihat checklist per tanggal</summary><p>Periode sudah ditutup. Catatan hanya dapat dilihat. Jadwal mengikuti aturan terakhir yang tersimpan pada periode.</p><div class="history-checklist-controls"><label class="checklist-date-control">Tanggal<input type="date" data-history-checklist-date min="${start}" max="${end}" value="${start}" required></label><button type="button" class="primary-button" data-history-checklist-load="${escapeHtml(period.id)}">Lihat catatan</button></div><div data-history-checklist-result aria-live="polite"></div></details>`;
+}
+
+function renderPersonalChecklistResult(data) {
+  const note = data.before_participation ? '<p>Tanggal ini sebelum mulai partisipasi Anda.</p>' : data.holiday ? '<p>Hari libur: catatan selesai tidak dihitung dalam nilai.</p>' : '';
+  const rows = data.activities.map((activity) => {
+    const status = activity.status === 'completed' ? 'Selesai' : activity.status === 'not_completed' ? 'Tidak selesai' : data.before_participation ? 'Belum mulai partisipasi' : activity.dispensation ? 'Dispensasi tercatat' : !activity.scheduled ? 'Tidak terjadwal menurut aturan periode terakhir' : data.holiday ? 'Hari libur' : 'Belum dicatat';
+    const notes = [activity.dispensation && status !== 'Dispensasi tercatat' ? 'Dispensasi tercatat' : '', !activity.scheduled && status !== 'Tidak terjadwal menurut aturan periode terakhir' && !data.before_participation ? 'Tidak terjadwal menurut aturan periode terakhir' : '', activity.excluded_from_score ? 'Tidak dihitung dalam nilai' : ''].filter(Boolean);
+    return `<li><strong>${escapeHtml(activity.name)}</strong><span>${status}${notes.length ? ` · ${escapeHtml(notes.join(' · '))}` : ''}</span></li>`;
+  }).join('');
+  return `<p>Catatan ${escapeHtml(formatDate(data.date, true))}</p>${note}${rows ? `<ul class="history-checklist-list">${rows}</ul>` : '<p>Tidak ada aktivitas untuk tanggal ini.</p>'}`;
+}
+
+document.addEventListener('change', (event) => {
+  const date = event.target.closest('[data-history-checklist-date]');
+  if (date) date.closest('.history-checklist').querySelector('[data-history-checklist-result]').textContent = 'Pilih Lihat catatan untuk tanggal ini.';
+});
+
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-history-checklist-load]');
+  if (!button) return;
+  const container = button.closest('.history-checklist');
+  const dateSelect = container.querySelector('[data-history-checklist-date]');
+  const date = dateSelect.value;
+  const result = container.querySelector('[data-history-checklist-result]');
+  if (!date || !dateSelect.checkValidity()) {
+    dateSelect.reportValidity();
+    return;
+  }
+  button.disabled = true;
+  dateSelect.disabled = true;
+  result.textContent = 'Memuat catatan…';
+  try {
+    const response = await fetch(`${apiBase}/periods/${encodeURIComponent(button.dataset.historyChecklistLoad)}/my-checklists?date=${encodeURIComponent(date)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (!response.ok) throw new Error(await apiError(response));
+    const payload = await response.json();
+    if (container.isConnected && container.querySelector('[data-history-checklist-date]').value === date) result.innerHTML = renderPersonalChecklistResult(payload.data);
+  } catch (error) {
+    if (container.isConnected) result.textContent = error.message || 'Catatan belum dapat dimuat. Coba lagi.';
+  } finally {
+    button.disabled = false;
+    dateSelect.disabled = false;
+  }
+});
+
 function renderHistoryDetail(data) {
   const { period, participants, summary } = data;
   const personal = historyScope === 'personal' ? participants.find((participant) => participant.user_id === viewer?.id) : null;
@@ -1224,7 +1273,7 @@ function renderHistoryDetail(data) {
     : selectedMember
       ? renderHistoryParticipantDetail(selectedMember, { label: `Capaian ${selectedMember.name}` })
       : '';
-  return `${detailHead}${personal ? '' : teamScore}${memberPicker}${participantDetail}`;
+  return `${detailHead}${personal ? '' : teamScore}${personal ? '' : memberPicker}${participantDetail}${personal ? renderPersonalChecklistHistory(period) : ''}`;
 }
 
 async function loadHistory({ showProgress = false } = {}) {
@@ -1705,6 +1754,46 @@ function openRecapDetail(participantId) {
   adminFormDialog.querySelector('[data-close-admin-modal]')?.focus();
 }
 
+function renderReportPdfControls(period, participants) {
+  const departments = new Map();
+  participants.forEach((participant) => {
+    const id = participant.department_id ?? 'unassigned';
+    if (!departments.has(id)) departments.set(id, participant.department ?? 'Tanpa departemen');
+  });
+  const options = [...departments.entries()].sort((a, b) => a[1].localeCompare(b[1], 'id'));
+  if (reportPdfState.periodId !== period.id) reportPdfState = { periodId: period.id, type: 'all', department: options[0]?.[0] ?? '' };
+  else if (!options.some(([id]) => id === reportPdfState.department)) reportPdfState.department = '';
+  const query = new URLSearchParams();
+  if (reportPdfState.type !== 'all') query.set('report', reportPdfState.type);
+  if (reportPdfState.type === 'department' && reportPdfState.department) query.set('department_id', reportPdfState.department);
+  if (reportPdfState.type === 'leaders') query.set('sort', leaderReportSort);
+  const noDepartment = reportPdfState.type === 'department' && !reportPdfState.department;
+  const typeOptions = [['all', 'Seluruh organisasi'], ['department', 'Per departemen'], ['leaders', 'Seluruh Leader'], ['staff', 'Peringkat Staff Ikhwan dan Akhwat']];
+  return `<div class="report-pdf-controls"><label class="report-period-control">Jenis PDF<select data-report-pdf-type>${typeOptions.map(([id, name]) => `<option value="${id}"${reportPdfState.type === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label><label class="report-period-control report-pdf-department"${reportPdfState.type === 'department' ? '' : ' hidden'}>Departemen<select data-report-pdf-department>${reportPdfState.department ? '' : '<option value="" selected>Pilih departemen</option>'}${options.map(([id, name]) => `<option value="${escapeHtml(id)}"${reportPdfState.department === id ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}${query.size ? `?${escapeHtml(query.toString())}` : ''}" data-report-pdf-link data-export-pdf${noDepartment ? ' hidden' : ''}>Preview PDF Rekap</a><span data-report-pdf-empty${noDepartment ? '' : ' hidden'}>${options.length ? 'Pilih departemen untuk melanjutkan.' : 'Tidak ada departemen untuk periode ini.'}</span></div>`;
+}
+
+function updateReportPdfControls(container) {
+  const type = container.querySelector('[data-report-pdf-type]').value;
+  const department = container.querySelector('[data-report-pdf-department]').value;
+  reportPdfState.type = type;
+  reportPdfState.department = department;
+  const link = container.querySelector('[data-report-pdf-link]');
+  const noDepartment = type === 'department' && !department;
+  container.querySelector('.report-pdf-department').hidden = type !== 'department';
+  container.querySelector('[data-report-pdf-empty]').hidden = !noDepartment;
+  link.hidden = noDepartment;
+  const url = new URL(link.href);
+  url.search = '';
+  if (type !== 'all') url.searchParams.set('report', type);
+  if (type === 'department' && department) url.searchParams.set('department_id', department);
+  if (type === 'leaders') url.searchParams.set('sort', leaderReportSort);
+  link.href = url.toString();
+}
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches('[data-report-pdf-type], [data-report-pdf-department]')) updateReportPdfControls(event.target.closest('.report-pdf-controls'));
+});
+
 function renderRecapViews() {
   const recapPanel = document.querySelector('[data-view-panel="recap"]');
   const departmentPanel = document.querySelector('[data-view-panel="department"]');
@@ -1779,7 +1868,7 @@ function renderRecapViews() {
     ? `${period.name} · Hasil akhir periode yang sudah ditutup. Pilih tab untuk membandingkan kelompok.`
     : `${period.name} · Capaian sementara yang tercatat hingga hari ini. Pilih tab untuk membandingkan kelompok.`;
   departmentPanel.classList.toggle('leader-capture', selectedReportDimension === 'leader' && leaderCaptureMode);
-  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}<a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}" data-export-pdf>Preview PDF Rekap</a></div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head${selectedReportDimension === 'leader' ? ' leader-report-heading' : ''}"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div>${selectedReportDimension === 'leader' ? `<label class="report-period-control leader-report-sort">Urutkan berdasarkan<select data-leader-report-sort><option value="individual"${leaderReportSort === 'individual' ? ' selected' : ''}>Individu tertinggi</option><option value="team"${leaderReportSort === 'team' ? ' selected' : ''}>Tim tertinggi</option><option value="name"${leaderReportSort === 'name' ? ' selected' : ''}>Nama A-Z</option></select></label>` : ''}</div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension, leaderReportSort) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
+  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}${renderReportPdfControls(period, participants)}</div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head${selectedReportDimension === 'leader' ? ' leader-report-heading' : ''}"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div>${selectedReportDimension === 'leader' ? `<label class="report-period-control leader-report-sort">Urutkan berdasarkan<select data-leader-report-sort><option value="individual"${leaderReportSort === 'individual' ? ' selected' : ''}>Individu tertinggi</option><option value="team"${leaderReportSort === 'team' ? ' selected' : ''}>Tim tertinggi</option><option value="name"${leaderReportSort === 'name' ? ' selected' : ''}>Nama A-Z</option></select></label>` : ''}</div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension, leaderReportSort) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
 }
 
 async function loadRecap(periodId = '', { showProgress = true, scope = viewer?.roles?.includes('leader') ? recapScope : 'personal' } = {}) {
@@ -3323,6 +3412,8 @@ document.addEventListener('change', (event) => {
   const sort = event.target.closest('[data-leader-report-sort]');
   if (!sort) return;
   leaderReportSort = ['individual', 'team', 'name'].includes(sort.value) ? sort.value : 'individual';
+  const pdfControls = document.querySelector('.report-pdf-controls');
+  if (pdfControls) updateReportPdfControls(pdfControls);
   const grid = document.querySelector('.leader-report-grid');
   if (grid && recapData) grid.outerHTML = renderLeaderIndividuals(recapData.participants, recapData.period, reportGroups(recapData.participants, 'leader'), leaderReportSort);
 });

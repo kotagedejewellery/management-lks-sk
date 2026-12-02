@@ -1,0 +1,35 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8').replace(/\r\n/g, '\n');
+const context = { apiBase: '/api/lks', URL, URLSearchParams, leaderReportSort: 'team', reportPdfState: { periodId: 'period-1', type: 'department', department: 'a' }, escapeHtml: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;') };
+vm.runInNewContext(source.slice(source.indexOf('function renderReportPdfControls('), source.indexOf("\ndocument.addEventListener('change', (event) => {\n  if (event.target.matches('[data-report-pdf-type]")), context);
+const html = context.renderReportPdfControls({ id: 'period-1' }, [{ department_id: 'a', department: '<Selling>' }, { department_id: 'a', department: '<Selling>' }, { department_id: null, department: null }]);
+assert.ok(html.includes('&lt;Selling>') && html.includes('Tanpa departemen'));
+assert.equal((html.match(/value="a"/g) ?? []).length, 1);
+assert.ok(html.includes('value="department" selected') && html.includes('value="a" selected'));
+const type = { value: 'department' }, department = { value: 'a' }, link = { href: 'https://example.test/api/lks/admin/exports/periods/period-1', hidden: false }, label = { hidden: true }, empty = { hidden: true };
+const elements = { '[data-report-pdf-type]': type, '[data-report-pdf-department]': department, '[data-report-pdf-link]': link, '.report-pdf-department': label, '[data-report-pdf-empty]': empty };
+const container = { querySelector: (selector) => elements[selector] };
+context.updateReportPdfControls(container);
+assert.equal(new URL(link.href).searchParams.get('department_id'), 'a');
+assert.equal(new URL(link.href).searchParams.get('report'), 'department');
+assert.equal(label.hidden, false);
+type.value = 'staff'; context.updateReportPdfControls(container);
+assert.equal(new URL(link.href).searchParams.get('report'), 'staff');
+assert.equal(new URL(link.href).searchParams.has('department_id'), false);
+type.value = 'leaders'; context.updateReportPdfControls(container);
+assert.equal(new URL(link.href).searchParams.get('sort'), 'team');
+const refreshed = context.renderReportPdfControls({ id: 'period-1' }, [{ department_id: 'a', department: 'Selling' }]);
+assert.ok(refreshed.includes('value="leaders" selected') && refreshed.includes('sort=team'));
+const newPeriod = context.renderReportPdfControls({ id: 'period-2' }, [{ department_id: 'a', department: 'Selling' }]);
+assert.ok(newPeriod.includes('value="all" selected') && !newPeriod.includes('report=leaders'));
+context.reportPdfState = { periodId: 'period-2', type: 'department', department: 'removed' };
+for (let i = 0; i < 2; i++) {
+  const missing = context.renderReportPdfControls({ id: 'period-2' }, [{ department_id: 'a', department: 'Selling' }]);
+  assert.ok(missing.includes('value="" selected') && missing.includes('data-report-pdf-link data-export-pdf hidden'));
+}
+department.value = ''; type.value = 'department'; context.updateReportPdfControls(container);
+assert.equal(link.hidden, true);
+assert.equal(empty.hidden, false);
+console.log('Report PDF controls: passed');

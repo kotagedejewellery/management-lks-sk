@@ -48,6 +48,7 @@ Route::middleware(['auth', 'active-user'])->group(function () {
         Route::get('role-trends', [RecapController::class, 'roleTrends'])->name('role-trends');
         Route::get('exports/personal/{period}', [LksExportController::class, 'personal'])->name('exports.personal');
         Route::get('periods/history', [PeriodController::class, 'history'])->name('periods.history');
+        Route::get('periods/{period}/my-checklists', [ChecklistController::class, 'personalHistory'])->name('periods.my-checklists');
         Route::put('checklists', [ChecklistController::class, 'store'])->name('checklists.store');
         Route::post('checklists/bulk', [ChecklistController::class, 'storeBulk'])->name('checklists.bulk');
         Route::post('menstruation-dispensations', [MenstruationDispensationController::class, 'store'])->name('menstruation-dispensations.store');

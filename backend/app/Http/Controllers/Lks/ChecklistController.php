@@ -10,6 +10,7 @@ use App\Models\LksPeriod;
 use App\Models\LksChecklist;
 use App\Models\PeriodActivity;
 use App\Models\PeriodParticipantSnapshot;
+use App\Models\PeriodMenstruationDispensation;
 use App\Services\ChecklistRecordingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,46 @@ use Illuminate\Validation\ValidationException;
 
 class ChecklistController extends Controller
 {
+    public function personalHistory(Request $request, LksPeriod $period): JsonResponse
+    {
+        abort_unless($period->status === 'closed', 404);
+        $participant = $period->participants()->where('user_id', $request->user()->getKey())->firstOrFail();
+        $date = Carbon::parse($request->validate(['date' => ['required', 'date_format:Y-m-d']])['date'])->startOfDay();
+        if ($date->lt($period->start_date) || $date->gt($period->end_date)) {
+            throw ValidationException::withMessages(['date' => 'Tanggal berada di luar periode.']);
+        }
+
+        $participant->loadMissing('menstruationDispensations');
+        $dispensation = in_array($date->toDateString(), PeriodMenstruationDispensation::datesFor($participant), true);
+        $holiday = $period->holidaySnapshots()->whereDate('holiday_date', $date)->exists();
+        $beforeParticipation = $date->lt($participant->participation_start_date);
+        $records = LksChecklist::query()->where('period_participant_id', $participant->getKey())
+            ->whereDate('checklist_date', $date)->get()->keyBy('period_activity_id');
+        $activities = $period->periodActivities()->orderBy('sort_order')->get()
+            ->filter(fn (PeriodActivity $activity): bool => $activity->appliesTo($participant) || $records->has($activity->getKey()))
+            ->map(function (PeriodActivity $activity) use ($participant, $records, $date, $dispensation, $holiday, $beforeParticipation): array {
+                $record = $records->get($activity->getKey());
+                $days = $activity->allowedWeekdaysFor($participant);
+                $scheduled = ! $beforeParticipation && $activity->appliesTo($participant) && ($days === [] || in_array($date->isoWeekday(), $days, true));
+                $exempt = $dispensation && $activity->menstruationExemptFor($participant);
+
+                return [
+                    'name' => $activity->activity_name_snapshot,
+                    'status' => $record === null ? 'not_recorded' : ($record->is_completed ? 'completed' : 'not_completed'),
+                    'scheduled' => $scheduled,
+                    'dispensation' => $exempt,
+                    'excluded_from_score' => (bool) ($record?->is_completed && ($holiday || $exempt || ! $activity->appliesTo($participant))),
+                ];
+            })->values();
+
+        return response()->json(['data' => [
+            'date' => $date->toDateString(),
+            'before_participation' => $beforeParticipation,
+            'holiday' => $holiday,
+            'activities' => $activities,
+        ]])->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(StoreChecklistRequest $request, ChecklistRecordingService $service): JsonResponse
     {
         $data = $request->validated();

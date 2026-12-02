@@ -2,6 +2,10 @@
 
 ## 1. Ringkasan arsitektur
 
+Ekspor PDF rekap Admin memakai kalkulator dan snapshot periode yang sama dengan laporan; parameter cakupan memilih organisasi, departemen snapshot, Leader, atau peringkat Staff tanpa mengubah data periode.
+
+Riwayat checklist pribadi memakai endpoint baca untuk periode tertutup yang memilih snapshot peserta berdasarkan akun terautentikasi; data aktivitas, jadwal, hari libur, dan dispensasi berasal dari snapshot periode dan hanya dikirim kepada pemiliknya.
+
 Penghapusan akun Santri dilakukan secara transaksional setelah konfirmasi Admin; snapshot dan checklist milik akun dihapus, sedangkan catatan peserta lain dipertahankan dengan pencatat anonim bila diperlukan. Laporan dihitung kembali dari peserta yang tersisa.
 
 Pengecualian peserta nonaktif ditetapkan pada snapshot periode aktif dan diterapkan oleh kalkulator laporan bersama; catatan dan audit tetap tersimpan setelah penutupan.

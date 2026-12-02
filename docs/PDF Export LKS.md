@@ -5,6 +5,8 @@
 - Santri Karya dan Leader dapat membuka **Preview PDF LKS** miliknya sendiri dari **LKS Saya**, lalu mengunduhnya dari dialog preview.
 - Admin dapat membuka preview **Rekap PDF** dari halaman **Laporan Periode** serta preview PDF individu dari baris peserta pada **Rekap**, lalu mengunduhnya dari dialog yang sama.
 - Dokumen hanya tersedia untuk periode aktif atau periode tertutup. Semua nilai dihitung dari snapshot periode yang sama dengan rekap aplikasi.
+- Pada laporan periode, Admin dapat memilih rekap seluruh organisasi, satu departemen dari snapshot periode, seluruh peserta Leader, atau peringkat Staff Ikhwan dan Akhwat. Rekap departemen memuat nilai aktivitas, total, predikat, dan rekomendasi peserta; rincian aktivitas dibagi menjadi kelompok kolom agar laporan panjang tetap terbaca. Rekap Leader menampilkan nilai individu dan rata-rata kelompok bila tersedia, dengan urutan mengikuti pilihan pada laporan. Peringkat hanya memuat Staff, dengan maksimal tiga teratas dan terbawah tanpa pengulangan saat peserta sedikit.
+- Dokumen periode aktif diberi label capaian sementara; periode tertutup diberi label hasil akhir. Peserta yang dikecualikan dari laporan tidak disertakan.
 - Preview dan unduhan memakai satu file PDF hasil ekspor yang sama. Hak akses dan endpoint ekspor tidak berubah.
 - Bila sesi pengguna berakhir atau respons bukan PDF, preview menampilkan pesan pemulihan; pengguna perlu masuk kembali bila sesi telah habis.
 

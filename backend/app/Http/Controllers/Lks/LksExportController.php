@@ -47,6 +47,55 @@ class LksExportController extends Controller
         $this->ensureExportable($period);
 
         $scores = $calculator->calculatePeriod($period);
+        $filters = $request->validate([
+            'report' => ['nullable', 'in:all,department,leaders,staff'],
+            'department_id' => ['required_if:report,department', 'nullable', 'string', 'max:36'],
+            'sort' => ['nullable', 'in:individual,team,name'],
+        ]);
+        $report = $filters['report'] ?? 'all';
+        if ($report !== 'all') {
+            $departmentId = $filters['department_id'] ?? null;
+            $departmentScores = $report === 'department'
+                ? $scores->filter(fn (array $score): bool => ($score['department_id'] ?? 'unassigned') === $departmentId)->values()
+                : collect();
+            if ($report === 'department' && $departmentScores->isEmpty()) {
+                abort(404);
+            }
+            $selected = $report === 'department' ? $departmentScores : ($report === 'leaders' ? $scores->where('level', 'leader')->values() : collect());
+            $columns = $report === 'department' ? $period->periodActivities()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('magang_is_active', true))
+                ->orderBy('sort_order')->get()->map(fn ($activity): array => ['id' => $activity->getKey(), 'name' => $activity->activity_name_snapshot])->values() : collect();
+            if ($report === 'department') {
+                $selected = $selected->map(fn (array $score): array => $this->reportRow($score, $columns));
+            }
+            $teamAverages = $scores->groupBy(fn (array $score): string => $score['leader_user_id'] ?? 'unassigned')
+                ->map(fn (Collection $group): float => round($group->avg('final_percentage') ?? 0, 2));
+            if ($report === 'leaders') {
+                $sort = $filters['sort'] ?? 'individual';
+                $collator = class_exists(\Collator::class) ? new \Collator('id') : null;
+                $selected = $selected->sort(function (array $left, array $right) use ($sort, $teamAverages, $collator): int {
+                    if ($sort !== 'name') {
+                        $a = $sort === 'team' ? $teamAverages->get($left['user_id']) : $left['final_percentage'];
+                        $b = $sort === 'team' ? $teamAverages->get($right['user_id']) : $right['final_percentage'];
+                        if ($a === null && $b !== null) return 1;
+                        if ($a !== null && $b === null) return -1;
+                        if ($a !== null && $b !== null && round((float) $a, 1) !== round((float) $b, 1)) return (float) $b <=> (float) $a;
+                    }
+                    return $collator ? $collator->compare($left['name'], $right['name']) : strcasecmp($left['name'], $right['name']);
+                })->values();
+            }
+            $title = match ($report) {
+                'department' => 'Rekap Departemen: '.($departmentScores->first()['department'] ?? 'Tanpa departemen'),
+                'leaders' => 'Rekap Leader',
+                'staff' => 'Peringkat Staff Ikhwan dan Akhwat',
+            };
+            return Pdf::loadView('pdf.lks-scoped-summary', [
+                'period' => $period, 'title' => $title, 'report' => $report, 'rows' => $selected, 'activityColumns' => $columns,
+                'rankings' => $ranking->forScores($scores), 'teamAverages' => $teamAverages,
+                'organizationName' => config('lks-export.organization_name'), 'logoPath' => $this->logoPath(), 'generatedAt' => now()->format('d-m-Y H:i'),
+                'signatories' => $this->signatoriesForPeriod($period), 'signatureDate' => $this->signatureDate($period),
+            ])->setPaper('a4', 'landscape')->download($this->fileName('rekap-lks', $period->name.'-'.$title));
+        }
         $activityColumns = $period->periodActivities()
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('magang_is_active', true))
             ->orderBy('sort_order')

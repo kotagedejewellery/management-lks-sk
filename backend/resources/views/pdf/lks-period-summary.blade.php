@@ -44,7 +44,7 @@
 <body>
     <header class="document-header">
         <div class="brand-mark">@if($logoPath)<img src="{{ $logoPath }}" alt="Logo organisasi">@endif</div>
-        <div class="document-title"><h1>Rekap LKS Periode</h1><p>{{ $organizationName }} · {{ $period->name }} · {{ $period->start_date->format('d-m-Y') }} s.d. {{ $period->end_date->format('d-m-Y') }}</p></div>
+        <div class="document-title"><h1>Rekap LKS Periode</h1><p>{{ $organizationName }} · {{ $period->name }} · {{ $period->start_date->format('d-m-Y') }} s.d. {{ $period->end_date->format('d-m-Y') }}</p><p>{{ $period->status === 'closed' ? 'Hasil akhir' : 'Capaian sementara' }}</p></div>
     </header>
 
     <table class="summary"><tr><td><span>Peserta</span><strong>{{ $summary['participant_count'] }}</strong><span>terdaftar</span></td><td><span>Rata-rata capaian</span><strong>{{ number_format($summary['average_percentage'], 1, ',', '.') }}%</strong><span>nilai akhir</span></td><td><span>Sudah tuntas</span><strong>{{ $summary['tuntas_count'] }}</strong><span>peserta</span></td><td><span>Belum tuntas</span><strong>{{ $summary['belum_tuntas_count'] }}</strong><span>peserta</span></td></tr></table>

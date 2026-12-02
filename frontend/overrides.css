@@ -377,6 +377,13 @@ body.is-booting .page-progress { inset: 0; }
 .history-error p { margin: 0; }
 .history-team-members { padding-top: 28px; }
 .history-team-members .section-head { margin-bottom: 12px; }
+.history-checklist { margin-top: 24px; border-top: 1px solid var(--line, #d9ddd5); padding-top: 16px; }
+.history-checklist summary { cursor: pointer; font-weight: 800; color: var(--evergreen-dark, #155244); }
+.history-checklist > p { margin: 10px 0; color: var(--ink-soft, #52646a); }
+.history-checklist-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.history-checklist-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.history-checklist-list li { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--line, #d9ddd5); }
+.history-checklist-list span { color: var(--ink-soft, #52646a); }
 .history-team-members .section-head h3 { margin: 0; }
 .history-member-list { max-height: 270px; overflow: auto; border-top: 1px solid var(--line-dark, #c5d0c8); }
 .history-member-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: 100%; gap: 16px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line, #d9ddd5); background: transparent; color: var(--ink, #203329); text-align: left; }
@@ -395,6 +402,9 @@ body.is-booting .page-progress { inset: 0; }
 .dashboard-department-bar small { color: var(--ink-soft, #53645a); font-size: 11px; }
 .report-tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 28px; border-bottom: 1px solid var(--line-dark, #c5d0c8); }
 .report-page-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.report-pdf-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.report-pdf-controls [hidden] { display: none; }
+@media (max-width: 760px) { .report-pdf-controls { width: 100%; } .report-pdf-controls .report-period-control { flex: 1 1 180px; } }
 .report-page-actions .primary-button, .export-pdf-link { text-decoration: none; }
 .export-pdf-link[aria-busy="true"] { cursor: progress; opacity: .72; pointer-events: none; }
 .period-summary .export-pdf-link { margin-right: 15px; }

@@ -2,6 +2,8 @@
 
 ## 1. Keputusan utama
 
+Riwayat checklist harian menggunakan endpoint Laravel baca-saja terautentikasi dan pemilih tanggal JavaScript; tidak menambah tabel atau mengubah rumus nilai.
+
 Migrasi PostgreSQL forward-only mengizinkan pencatat checklist dan dispensasi bernilai null untuk mempertahankan catatan peserta lain saat akun pencatat dihapus.
 
 Pengecualian peserta tersimpan pada snapshot periode melalui migration forward-only; tidak menghapus akun atau checklist.
@@ -88,6 +90,8 @@ Tidak dipakai pada versi pertama: microservices, GraphQL, message broker, Redis 
 | Checklist | Feature test untuk periode aktif, tanggal di luar periode, aktivitas terlarang, dan constraint ganda. |
 | Rekap | Feature test pada filter gender, leader, departemen, serta snapshot historis. |
 | UI kritis | Browser/manual smoke test checklist di mobile dan desktop. |
+
+Uji endpoint riwayat checklist pribadi dan PDF rekap terpilih dari root repositori dengan `bash scripts/test-personal-history.sh`. Script memerlukan Docker serta image lokal `lks-santri-karya-app:latest` dan `postgres:18-alpine`. Database PostgreSQL dan storage uji bersifat sementara, source backend dipasang baca-saja, dan tidak menggunakan database Compose yang ada. Script menandai migrasi lama `2026_10_15_000002_remove_legacy_signature_uploads` sebagai dilewati pada database uji baru karena migrasi tersebut menghapus file; skema uji karena itu tidak memverifikasi migrasi tersebut. Test menggunakan transaksi dan tidak menjalankan reset database.
 
 ## 5. Lingkungan lokal
 
