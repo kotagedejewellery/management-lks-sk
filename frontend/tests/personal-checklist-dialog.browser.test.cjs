@@ -10,14 +10,18 @@ const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Ap
 if (!fs.existsSync(chrome)) throw new Error('Set CHROME_PATH to an installed Chrome executable.');
 const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8').replace(/\r\n/g, '\n');
 const code = source.slice(source.indexOf('function renderPersonalChecklistHistory('), source.indexOf('\nfunction renderHistoryDetail('));
+const globalHandlerStart = source.indexOf("document.addEventListener('click', async (event) => {\n  const closePeriod");
+const globalHandlerEnd = source.indexOf('\nasync function loadDashboard(', globalHandlerStart);
+assert.ok(globalHandlerStart >= 0 && globalHandlerEnd > globalHandlerStart);
+const globalHandler = source.slice(globalHandlerStart, globalHandlerEnd);
 const context = { escapeHtml: String, formatDate: String, document: { addEventListener() {} } };
 vm.runInNewContext(code, context);
 const markup = context.renderPersonalChecklistHistory({ id: 'p1', name: 'November 2026', start_date: '2026-11-01', end_date: '2026-11-30' });
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-history-browser-'));
 const css = ['styles.css', 'overrides.css'].map((name) => `<link rel="stylesheet" href="${pathToFileURL(path.join(__dirname, '..', name)).href}">`).join('');
-const stub = `const apiBase='/api/lks', escapeHtml=String, formatDate=String; let calls=0; function fetch(){ calls++; if(calls===1) return Promise.reject(Error('Gagal')); return new Promise(resolve=>window.finishLoad=()=>resolve({ok:true,json:async()=>({data:{date:'2026-11-01',activities:[]}})})); }`;
+const stub = `const apiBase='/api/lks', escapeHtml=String, formatDate=String; let calls=0; function loadHistoryRecap(id){ window.selectedPeriod=id; document.querySelector('dialog')?.remove(); } function fetch(url){ calls++; if(calls===1) return Promise.reject(Error('Gagal')); const date=new URL(url,location.href).searchParams.get('date'); return new Promise(resolve=>window.finishLoad=()=>resolve({ok:true,json:async()=>({data:{date,activities:[]}})})); }`;
 const fixture = path.join(directory, 'index.html');
-fs.writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}<main>${markup}</main><script>${stub}${code}</script>`);
+fs.writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}<main><button data-history-period="p2"><span>Pilih periode lain</span></button>${markup}</main><script>${stub}${code}${globalHandler}</script>`);
 const browser = spawn(chrome, ['--headless', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--remote-debugging-port=0', `--user-data-dir=${path.join(directory, 'profile')}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
 
 (async () => {
@@ -38,6 +42,8 @@ const browser = spawn(chrome, ['--headless', '--disable-gpu', '--no-sandbox', '-
   await new Promise((resolve) => setTimeout(resolve, 500));
   await evaluate(`document.querySelector('[data-history-checklist-open]').click()`);
   await new Promise((resolve) => setTimeout(resolve, 100));
+  const remainsOpen = await evaluate(`(() => { document.querySelector('[data-history-checklist-date]').click(); return !!document.querySelector('dialog')?.open && !window.selectedPeriod; })()`);
+  assert.equal(remainsOpen, true, 'klik tanggal tidak boleh menutup dialog atau memilih periode');
   const canReachResult = await evaluate(`(() => { const d=document.querySelector('dialog'), r=d.querySelector('[data-history-checklist-result]'); const canScroll=getComputedStyle(d).overflowY==='auto' && d.scrollHeight>d.clientHeight; d.scrollTop=d.scrollHeight; const a=d.getBoundingClientRect(), b=r.getBoundingClientRect(); return canScroll && b.top<a.bottom && b.bottom>a.top; })()`);
   assert.equal(canReachResult, true, 'hasil harus dapat dijangkau pada layar pendek');
   const focusAfterRetry = await evaluate(`(() => { const retry=document.querySelector('[data-history-checklist-retry]'); retry.focus(); retry.click(); return document.activeElement.matches('[data-history-checklist-date]'); })()`);
@@ -45,6 +51,13 @@ const browser = spawn(chrome, ['--headless', '--disable-gpu', '--no-sandbox', '-
   await evaluate('window.finishLoad()');
   await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(await evaluate(`document.querySelector('[data-history-checklist-result]').textContent.includes('2026-11-01')`), true);
+  await evaluate(`(() => { const date=document.querySelector('[data-history-checklist-date]'); date.value='2026-11-02'; date.dispatchEvent(new Event('change', { bubbles:true })); window.finishLoad(); })()`);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(await evaluate(`document.querySelector('dialog').open && document.querySelector('[data-history-checklist-result]').textContent.includes('2026-11-02')`), true, 'tanggal baru harus ditampilkan di dialog yang tetap terbuka');
+  await evaluate(`document.querySelector('[data-history-checklist-close]').click()`);
+  assert.equal(await evaluate(`!document.querySelector('dialog').open && !window.selectedPeriod`), true, 'tutup tidak boleh memilih periode');
+  await evaluate(`document.querySelector('[data-history-period] span').click()`);
+  assert.equal(await evaluate('window.selectedPeriod'), 'p2', 'tombol periode tetap berfungsi');
   socket.close();
   console.log('Personal checklist dialog browser: passed');
 })().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => browser.kill());

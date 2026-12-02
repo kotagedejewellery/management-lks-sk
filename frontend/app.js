@@ -1211,7 +1211,7 @@ function renderHistoryParticipantDetail(participant, { label = 'Nilai akhir', in
 function renderPersonalChecklistHistory(period) {
   const start = escapeHtml(period.start_date.slice(0, 10));
   const end = escapeHtml(period.end_date.slice(0, 10));
-  return `<section class="history-checklist"><button type="button" class="text-button" data-history-checklist-open>Lihat checklist per tanggal</button><dialog class="admin-form-dialog history-checklist-dialog" aria-labelledby="history-checklist-title" data-history-period="${escapeHtml(period.id)}"><div class="history-checklist-modal"><div class="admin-modal-heading"><div><h2 id="history-checklist-title">Riwayat checklist</h2><p>${escapeHtml(period.name)} · Periode ditutup. Catatan hanya dapat dilihat.</p></div><button class="text-button" type="button" data-history-checklist-close>Tutup</button></div><div class="history-checklist-date"><label class="checklist-date-control">Tanggal<input type="date" data-history-checklist-date min="${start}" max="${end}" value="${start}" required></label><p>Jadwal mengikuti aturan terakhir yang tersimpan pada periode.</p></div><div class="history-checklist-results" data-history-checklist-result aria-live="polite"></div></div></dialog></section>`;
+  return `<section class="history-checklist"><button type="button" class="text-button" data-history-checklist-open>Lihat checklist per tanggal</button><dialog class="admin-form-dialog history-checklist-dialog" aria-labelledby="history-checklist-title" data-history-checklist-period="${escapeHtml(period.id)}"><div class="history-checklist-modal"><div class="admin-modal-heading"><div><h2 id="history-checklist-title">Riwayat checklist</h2><p>${escapeHtml(period.name)} · Periode ditutup. Catatan hanya dapat dilihat.</p></div><button class="text-button" type="button" data-history-checklist-close>Tutup</button></div><div class="history-checklist-date"><label class="checklist-date-control">Tanggal<input type="date" data-history-checklist-date min="${start}" max="${end}" value="${start}" required></label><p>Jadwal mengikuti aturan terakhir yang tersimpan pada periode.</p></div><div class="history-checklist-results" data-history-checklist-result aria-live="polite"></div></div></dialog></section>`;
 }
 
 function renderPersonalChecklistResult(data) {
@@ -1239,7 +1239,7 @@ async function loadPersonalChecklistHistory(dialog) {
   result.setAttribute('aria-busy', 'true');
   const isCurrent = () => dialog.isConnected && dialog.open && Number(dialog.dataset.requestId) === requestId && dateSelect.value === date;
   try {
-    const response = await fetch(`${apiBase}/periods/${encodeURIComponent(dialog.dataset.historyPeriod)}/my-checklists?date=${encodeURIComponent(date)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const response = await fetch(`${apiBase}/periods/${encodeURIComponent(dialog.dataset.historyChecklistPeriod)}/my-checklists?date=${encodeURIComponent(date)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!response.ok) throw new Error(await apiError(response));
     const payload = await response.json();
     if (isCurrent()) result.innerHTML = renderPersonalChecklistResult(payload.data);
@@ -4119,7 +4119,7 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
-  const historyPeriod = event.target.closest('[data-history-period]');
+  const historyPeriod = event.target.closest('button[data-history-period]');
   if (historyPeriod) return loadHistoryRecap(historyPeriod.dataset.historyPeriod, historyPeriod);
   const historyParticipant = event.target.closest('[data-history-participant]');
   if (historyParticipant) {

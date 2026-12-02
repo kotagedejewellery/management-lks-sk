@@ -40,7 +40,7 @@ assert.ok(!teamHistory.includes('Lihat checklist per tanggal'));
 const listeners = {};
 const resultNode = { textContent: '', innerHTML: '', setAttribute() {}, removeAttribute() {} };
 const dateInput = { value: '2026-11-29', checkValidity: () => true, focus() { this.focused = true; } };
-const dialog = { open: false, isConnected: true, dataset: { historyPeriod: 'one' }, querySelector: (selector) => selector === '[data-history-checklist-date]' ? dateInput : resultNode, showModal() { this.open = true; }, close() { this.open = false; } };
+const dialog = { open: false, isConnected: true, dataset: { historyChecklistPeriod: 'one' }, querySelector: (selector) => selector === '[data-history-checklist-date]' ? dateInput : resultNode, showModal() { this.open = true; }, close() { this.open = false; } };
 const section = { querySelector: () => dialog };
 const opener = { closest: () => section, focus() {} };
 const target = (matches) => ({ closest: (selector) => matches[selector] ?? null });

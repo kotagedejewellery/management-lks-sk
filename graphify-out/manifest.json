@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "frontend/app.js": {
-    "mtime": 1796181755.8414218,
-    "seen": 1796181803.0865555,
-    "ast_hash": "f56c1d0bb61a3a7378dc91acc249a94f",
+    "mtime": 1796182764.3953846,
+    "seen": 1796182800.7275808,
+    "ast_hash": "0677034a4c41b7376bec5a1a41795f52",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/frontend-index-html.md": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "frontend/tests/personal-checklist-history.test.cjs": {
-    "mtime": 1796181474.2268858,
-    "seen": 1796181494.7042956,
-    "ast_hash": "ce2b43b7a841266c8e29ce8d83717b38",
+    "mtime": 1796182764.3964055,
+    "seen": 1796182800.727597,
+    "ast_hash": "50e6012f4b50cb7e0df205756b1a8007",
     "semantic_hash": ""
   },
   "scripts/test-personal-history.sh": {
@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "frontend/tests/personal-checklist-dialog.browser.test.cjs": {
-    "mtime": 1796181739.8756223,
-    "seen": 1796181803.0865638,
-    "ast_hash": "df147b25e71de85836f2c5b95ae14ac2",
+    "mtime": 1796182778.2599735,
+    "seen": 1796182800.7275927,
+    "ast_hash": "ed7220ea7a0c5f71081ffd0dc7e9120d",
     "semantic_hash": ""
   }
 }
