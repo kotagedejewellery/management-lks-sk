@@ -378,9 +378,27 @@ body.is-booting .page-progress { inset: 0; }
 .history-team-members { padding-top: 28px; }
 .history-team-members .section-head { margin-bottom: 12px; }
 .history-checklist { margin-top: 24px; border-top: 1px solid var(--line, #d9ddd5); padding-top: 16px; }
-.history-checklist summary { cursor: pointer; font-weight: 800; color: var(--evergreen-dark, #155244); }
-.history-checklist > p { margin: 10px 0; color: var(--ink-soft, #52646a); }
-.history-checklist-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.history-checklist-dialog { width: min(680px, calc(100vw - 36px)); overflow: hidden; }
+.history-checklist-modal { display: grid; grid-template-rows: auto auto minmax(0, 1fr); max-height: calc(100dvh - 36px); }
+.history-checklist-modal .admin-modal-heading { padding: 24px 28px 18px; border-bottom: 1px solid var(--line, #d9ddd5); }
+.history-checklist-date { padding: 18px 28px; border-bottom: 1px solid var(--line, #d9ddd5); }
+.history-checklist-date input { width: min(100%, 240px); }
+.history-checklist-date p { margin: 10px 0 0; color: var(--ink-soft, #52646a); font-size: 12px; }
+.history-checklist-results { min-height: 80px; overflow-y: auto; padding: 12px 28px 24px; }
+.history-checklist-results > p { margin: 0 0 12px; }
+@media (max-width: 600px) {
+  .history-checklist-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  .history-checklist-modal { max-height: calc(100dvh - 20px); }
+  .history-checklist-modal .admin-modal-heading { padding: 20px; }
+  .history-checklist-date { padding: 16px 20px; }
+  .history-checklist-date input { width: 100%; }
+  .history-checklist-results { padding: 12px 20px 20px; }
+}
+@media (max-height: 400px) {
+  .history-checklist-dialog { overflow-y: auto; }
+  .history-checklist-modal { display: block; max-height: none; }
+  .history-checklist-results { overflow: visible; }
+}
 .history-checklist-list { list-style: none; padding: 0; margin: 12px 0 0; }
 .history-checklist-list li { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--line, #d9ddd5); }
 .history-checklist-list span { color: var(--ink-soft, #52646a); }
@@ -401,11 +419,18 @@ body.is-booting .page-progress { inset: 0; }
 .dashboard-department-bar > span strong { text-align: left; }
 .dashboard-department-bar small { color: var(--ink-soft, #53645a); font-size: 11px; }
 .report-tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 28px; border-bottom: 1px solid var(--line-dark, #c5d0c8); }
-.report-page-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
-.report-pdf-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.report-intro { display: block; }
+.report-page-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.report-page-actions > .report-period-control { flex: 0 1 200px; }
+.report-pdf-controls { display: contents; }
+.report-pdf-controls .report-period-control { flex: 0 1 280px; }
+.report-pdf-controls .report-pdf-department { flex-basis: 320px; }
 .report-pdf-controls [hidden] { display: none; }
-@media (max-width: 760px) { .report-pdf-controls { width: 100%; } .report-pdf-controls .report-period-control { flex: 1 1 180px; } }
+@media (max-width: 600px) {
+  .report-intro .report-page-actions .report-period-control, .report-intro .report-page-actions .export-pdf-link { flex: 1 1 100%; width: 100%; }
+}
 .report-page-actions .primary-button, .export-pdf-link { text-decoration: none; }
+.report-page-actions .export-pdf-link { text-align: center; }
 .export-pdf-link[aria-busy="true"] { cursor: progress; opacity: .72; pointer-events: none; }
 .period-summary .export-pdf-link { margin-right: 15px; }
 .recommendation-summary { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line, #d9ddd5); }

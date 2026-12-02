@@ -1211,7 +1211,7 @@ function renderHistoryParticipantDetail(participant, { label = 'Nilai akhir', in
 function renderPersonalChecklistHistory(period) {
   const start = escapeHtml(period.start_date.slice(0, 10));
   const end = escapeHtml(period.end_date.slice(0, 10));
-  return `<details class="history-checklist"><summary>Lihat checklist per tanggal</summary><p>Periode sudah ditutup. Catatan hanya dapat dilihat. Jadwal mengikuti aturan terakhir yang tersimpan pada periode.</p><div class="history-checklist-controls"><label class="checklist-date-control">Tanggal<input type="date" data-history-checklist-date min="${start}" max="${end}" value="${start}" required></label><button type="button" class="primary-button" data-history-checklist-load="${escapeHtml(period.id)}">Lihat catatan</button></div><div data-history-checklist-result aria-live="polite"></div></details>`;
+  return `<section class="history-checklist"><button type="button" class="text-button" data-history-checklist-open>Lihat checklist per tanggal</button><dialog class="admin-form-dialog history-checklist-dialog" aria-labelledby="history-checklist-title" data-history-period="${escapeHtml(period.id)}"><div class="history-checklist-modal"><div class="admin-modal-heading"><div><h2 id="history-checklist-title">Riwayat checklist</h2><p>${escapeHtml(period.name)} · Periode ditutup. Catatan hanya dapat dilihat.</p></div><button class="text-button" type="button" data-history-checklist-close>Tutup</button></div><div class="history-checklist-date"><label class="checklist-date-control">Tanggal<input type="date" data-history-checklist-date min="${start}" max="${end}" value="${start}" required></label><p>Jadwal mengikuti aturan terakhir yang tersimpan pada periode.</p></div><div class="history-checklist-results" data-history-checklist-result aria-live="polite"></div></div></dialog></section>`;
 }
 
 function renderPersonalChecklistResult(data) {
@@ -1224,35 +1224,54 @@ function renderPersonalChecklistResult(data) {
   return `<p>Catatan ${escapeHtml(formatDate(data.date, true))}</p>${note}${rows ? `<ul class="history-checklist-list">${rows}</ul>` : '<p>Tidak ada aktivitas untuk tanggal ini.</p>'}`;
 }
 
-document.addEventListener('change', (event) => {
-  const date = event.target.closest('[data-history-checklist-date]');
-  if (date) date.closest('.history-checklist').querySelector('[data-history-checklist-result]').textContent = 'Pilih Lihat catatan untuk tanggal ini.';
-});
-
-document.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-history-checklist-load]');
-  if (!button) return;
-  const container = button.closest('.history-checklist');
-  const dateSelect = container.querySelector('[data-history-checklist-date]');
+async function loadPersonalChecklistHistory(dialog) {
+  const dateSelect = dialog.querySelector('[data-history-checklist-date]');
   const date = dateSelect.value;
-  const result = container.querySelector('[data-history-checklist-result]');
+  const result = dialog.querySelector('[data-history-checklist-result]');
+  const requestId = (Number(dialog.dataset.requestId) || 0) + 1;
+  dialog.dataset.requestId = requestId;
   if (!date || !dateSelect.checkValidity()) {
-    dateSelect.reportValidity();
+    result.textContent = 'Pilih tanggal dalam periode ini.';
+    result.removeAttribute('aria-busy');
     return;
   }
-  button.disabled = true;
-  dateSelect.disabled = true;
   result.textContent = 'Memuat catatan…';
+  result.setAttribute('aria-busy', 'true');
+  const isCurrent = () => dialog.isConnected && dialog.open && Number(dialog.dataset.requestId) === requestId && dateSelect.value === date;
   try {
-    const response = await fetch(`${apiBase}/periods/${encodeURIComponent(button.dataset.historyChecklistLoad)}/my-checklists?date=${encodeURIComponent(date)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const response = await fetch(`${apiBase}/periods/${encodeURIComponent(dialog.dataset.historyPeriod)}/my-checklists?date=${encodeURIComponent(date)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!response.ok) throw new Error(await apiError(response));
     const payload = await response.json();
-    if (container.isConnected && container.querySelector('[data-history-checklist-date]').value === date) result.innerHTML = renderPersonalChecklistResult(payload.data);
+    if (isCurrent()) result.innerHTML = renderPersonalChecklistResult(payload.data);
   } catch (error) {
-    if (container.isConnected) result.textContent = error.message || 'Catatan belum dapat dimuat. Coba lagi.';
+    if (isCurrent()) result.innerHTML = `<p>${escapeHtml(error.message || 'Catatan belum dapat dimuat.')}</p><button class="text-button" type="button" data-history-checklist-retry>Coba lagi</button>`;
   } finally {
-    button.disabled = false;
-    dateSelect.disabled = false;
+    if (isCurrent()) result.removeAttribute('aria-busy');
+  }
+}
+
+document.addEventListener('change', (event) => {
+  const date = event.target.closest('[data-history-checklist-date]');
+  if (date) void loadPersonalChecklistHistory(date.closest('dialog'));
+});
+
+document.addEventListener('click', (event) => {
+  const open = event.target.closest('[data-history-checklist-open]');
+  if (open) {
+    const dialog = open.closest('.history-checklist').querySelector('dialog');
+    open.focus();
+    dialog.showModal();
+    dialog.querySelector('[data-history-checklist-date]').focus();
+    void loadPersonalChecklistHistory(dialog);
+    return;
+  }
+  const close = event.target.closest('[data-history-checklist-close]');
+  if (close) { close.closest('dialog').close(); return; }
+  const retry = event.target.closest('[data-history-checklist-retry]');
+  if (retry) {
+    const dialog = retry.closest('dialog');
+    dialog.querySelector('[data-history-checklist-date]').focus();
+    void loadPersonalChecklistHistory(dialog);
   }
 });
 
@@ -1868,7 +1887,7 @@ function renderRecapViews() {
     ? `${period.name} · Hasil akhir periode yang sudah ditutup. Pilih tab untuk membandingkan kelompok.`
     : `${period.name} · Capaian sementara yang tercatat hingga hari ini. Pilih tab untuk membandingkan kelompok.`;
   departmentPanel.classList.toggle('leader-capture', selectedReportDimension === 'leader' && leaderCaptureMode);
-  departmentPanel.innerHTML = `<div class="page-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}${renderReportPdfControls(period, participants)}</div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head${selectedReportDimension === 'leader' ? ' leader-report-heading' : ''}"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div>${selectedReportDimension === 'leader' ? `<label class="report-period-control leader-report-sort">Urutkan berdasarkan<select data-leader-report-sort><option value="individual"${leaderReportSort === 'individual' ? ' selected' : ''}>Individu tertinggi</option><option value="team"${leaderReportSort === 'team' ? ' selected' : ''}>Tim tertinggi</option><option value="name"${leaderReportSort === 'name' ? ' selected' : ''}>Nama A-Z</option></select></label>` : ''}</div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension, leaderReportSort) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
+  departmentPanel.innerHTML = `<div class="page-intro report-intro"><div><h2>Laporan periode</h2><p>${escapeHtml(reportPeriodDescription)}</p></div><div class="report-page-actions"><label class="report-period-control">Periode<select data-recap-period>${periodOptions}</select></label>${renderReportPdfControls(period, participants)}${selectedReportDimension === 'leader' ? `<button class="text-button" type="button" data-leader-capture aria-pressed="${leaderCaptureMode}">${leaderCaptureMode ? 'Tampilan normal' : 'Tampilan ringkas'}</button>` : ''}</div></div><nav class="report-tabs" role="tablist" aria-label="Dimensi laporan">${tabs}</nav><section class="report-overview" aria-live="polite"><div class="section-head${selectedReportDimension === 'leader' ? ' leader-report-heading' : ''}"><div><h2>${escapeHtml(reportHeading)}</h2><p>${escapeHtml(reportExplanation)}</p></div>${selectedReportDimension === 'leader' ? `<label class="report-period-control leader-report-sort">Urutkan berdasarkan<select data-leader-report-sort><option value="individual"${leaderReportSort === 'individual' ? ' selected' : ''}>Individu tertinggi</option><option value="team"${leaderReportSort === 'team' ? ' selected' : ''}>Tim tertinggi</option><option value="name"${leaderReportSort === 'name' ? ' selected' : ''}>Nama A-Z</option></select></label>` : ''}</div>${selectedReportDimension === 'leader' ? renderLeaderIndividuals(participants, period, reportGroupsForDimension, leaderReportSort) : renderReportBars(reportGroupsForDimension, reportLabel, selectedReportDimension)}</section>${rankings}${renderReportTrend(selectedReportDimension)}`;
 }
 
 async function loadRecap(periodId = '', { showProgress = true, scope = viewer?.roles?.includes('leader') ? recapScope : 'personal' } = {}) {

@@ -11,6 +11,8 @@ const period = { id: 'one', start_date: '2026-11-29', end_date: '2026-12-01' };
 const controls = context.renderPersonalChecklistHistory(period);
 assert.ok(controls.includes('2026-11-29') && controls.includes('2026-12-01') && controls.includes('type="date"'));
 assert.ok(!controls.includes('2026-12-02'));
+assert.ok(controls.includes('<dialog') && controls.includes('data-history-checklist-open'));
+assert.ok(!controls.includes('Lihat catatan</button>'));
 const result = context.renderPersonalChecklistResult({ date: '2026-11-30', before_participation: false, holiday: true, activities: [
   { name: '<Satu>', status: 'completed', scheduled: true, excluded_from_score: true },
   { name: 'Dua', status: 'not_completed', scheduled: true },
@@ -36,24 +38,44 @@ const teamHistory = context.renderHistoryDetail({ period: { ...period, name: 'Te
 assert.ok(teamHistory.includes('Tidak ada anggota dalam cakupan tim'));
 assert.ok(!teamHistory.includes('Lihat checklist per tanggal'));
 const listeners = {};
-const resultNode = { textContent: '', innerHTML: '' };
-const dateInput = { value: '2026-11-30', disabled: false, checkValidity: () => true };
-const container = { isConnected: true, querySelector: (selector) => selector === '[data-history-checklist-date]' ? dateInput : resultNode };
-const button = { disabled: false, dataset: { historyChecklistLoad: 'one' }, closest: () => container };
+const resultNode = { textContent: '', innerHTML: '', setAttribute() {}, removeAttribute() {} };
+const dateInput = { value: '2026-11-29', checkValidity: () => true, focus() { this.focused = true; } };
+const dialog = { open: false, isConnected: true, dataset: { historyPeriod: 'one' }, querySelector: (selector) => selector === '[data-history-checklist-date]' ? dateInput : resultNode, showModal() { this.open = true; }, close() { this.open = false; } };
+const section = { querySelector: () => dialog };
+const opener = { closest: () => section, focus() {} };
+const target = (matches) => ({ closest: (selector) => matches[selector] ?? null });
+const pending = [];
 Object.assign(context, {
   document: { addEventListener: (type, handler) => { listeners[type] = handler; } },
   apiBase: '/api/lks',
-  fetch: async (url) => {
-    assert.equal(url, '/api/lks/periods/one/my-checklists?date=2026-11-30');
-    return { ok: true, json: async () => ({ data: { date: '2026-11-30', activities: [] } }) };
-  },
+  fetch: (url) => new Promise((resolve, reject) => pending.push({ url, resolve, reject })),
 });
 vm.runInNewContext(source.slice(source.indexOf("document.addEventListener('change', (event) => {\n  const date = event.target.closest('[data-history-checklist-date]');"), source.indexOf('\nfunction renderHistoryDetail(')), context);
+const response = (date) => ({ ok: true, json: async () => ({ data: { date, activities: [] } }) });
 (async () => {
-  await listeners.click({ target: { closest: () => button } });
-  assert.ok(resultNode.innerHTML.includes('2026-11-30'));
-  assert.equal(dateInput.disabled, false);
-  listeners.change({ target: { closest: () => ({ closest: () => container }) } });
-  assert.ok(resultNode.textContent.includes('tanggal ini'));
+  listeners.click({ target: target({ '[data-history-checklist-open]': opener }) });
+  assert.equal(dialog.open, true);
+  assert.equal(dateInput.focused, true);
+  assert.ok(pending[0].url.endsWith('date=2026-11-29'));
+  dateInput.value = '2026-11-30';
+  listeners.change({ target: target({ '[data-history-checklist-date]': { closest: () => dialog } }) });
+  assert.ok(pending[1].url.endsWith('date=2026-11-30'));
+  pending[1].resolve(response('2026-11-30'));
+  await new Promise((resolve) => setImmediate(resolve));
+  pending[0].resolve(response('2026-11-29'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(resultNode.innerHTML.includes('2026-11-30') && !resultNode.innerHTML.includes('2026-11-29'));
+  dateInput.value = '2026-12-01';
+  listeners.change({ target: target({ '[data-history-checklist-date]': { closest: () => dialog } }) });
+  pending[2].reject(new Error('Gagal memuat'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(resultNode.innerHTML.includes('Coba lagi'));
+  listeners.click({ target: target({ '[data-history-checklist-retry]': { closest: () => dialog } }) });
+  assert.ok(pending[3].url.endsWith('date=2026-12-01'));
+  pending[3].resolve(response('2026-12-01'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(resultNode.innerHTML.includes('2026-12-01'));
+  listeners.click({ target: target({ '[data-history-checklist-close]': { closest: () => dialog } }) });
+  assert.equal(dialog.open, false);
   console.log('Personal checklist history: passed');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
