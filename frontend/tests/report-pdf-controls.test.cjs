@@ -8,7 +8,8 @@ const html = context.renderReportPdfControls({ id: 'period-1' }, [{ department_i
 assert.ok(html.includes('&lt;Selling>') && html.includes('Tanpa departemen'));
 assert.equal((html.match(/value="a"/g) ?? []).length, 1);
 assert.ok(html.includes('value="department" selected') && html.includes('value="a" selected'));
-const type = { value: 'department' }, department = { value: 'a' }, link = { href: 'https://example.test/api/lks/admin/exports/periods/period-1', hidden: false }, label = { hidden: true }, empty = { hidden: true };
+assert.ok(html.includes('Preview Excel Rekap') && html.includes('/spreadsheet'));
+const type = { value: 'department' }, department = { value: 'a' }, link = { href: 'https://example.test/api/lks/admin/exports/periods/period-1/spreadsheet', hidden: false }, label = { hidden: true }, empty = { hidden: true };
 const elements = { '[data-report-pdf-type]': type, '[data-report-pdf-department]': department, '[data-report-pdf-link]': link, '.report-pdf-department': label, '[data-report-pdf-empty]': empty };
 const container = { querySelector: (selector) => elements[selector] };
 context.updateReportPdfControls(container);
@@ -27,9 +28,9 @@ assert.ok(newPeriod.includes('value="all" selected') && !newPeriod.includes('rep
 context.reportPdfState = { periodId: 'period-2', type: 'department', department: 'removed' };
 for (let i = 0; i < 2; i++) {
   const missing = context.renderReportPdfControls({ id: 'period-2' }, [{ department_id: 'a', department: 'Selling' }]);
-  assert.ok(missing.includes('value="" selected') && missing.includes('data-report-pdf-link data-export-pdf hidden'));
+  assert.ok(missing.includes('value="" selected') && missing.includes('data-report-pdf-link data-export-spreadsheet hidden'));
 }
 department.value = ''; type.value = 'department'; context.updateReportPdfControls(container);
 assert.equal(link.hidden, true);
 assert.equal(empty.hidden, false);
-console.log('Report PDF controls: passed');
+console.log('Report Excel controls: passed');

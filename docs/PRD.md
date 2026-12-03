@@ -258,7 +258,7 @@ Admin dapat menghapus permanen akun Santri Karya beserta catatan LKS-nya setelah
 | BR-07 | Rekap departemen bersumber dari data LKS anggota departemen tersebut. |
 | BR-08 | Data periode selesai tetap disimpan sebagai riwayat. Santri Reguler dan Magang dapat melihat checklist pribadi per tanggal pada periode tertutup dalam mode baca saja; catatan yang tidak dihitung tetap ditampilkan beserta keterangannya. |
 
-Admin dapat memilih preview PDF rekap seluruh organisasi, satu departemen berdasarkan snapshot periode, seluruh peserta Leader, atau peringkat Staff Ikhwan dan Akhwat. Peringkat menggunakan aturan Staff tertinggi dan terendah yang sudah ada; dokumen periode aktif diberi label sementara.
+Admin dapat memilih preview dan mengunduh Excel rekap seluruh organisasi, satu departemen berdasarkan snapshot periode, seluruh peserta Leader beserta kelompok yang belum memiliki nilai individu, atau peringkat Staff Ikhwan dan Akhwat. Rekap seluruh organisasi hanya menghitung Staff dan dikelompokkan berdasarkan departemen. Peringkat menggunakan aturan Staff tertinggi dan terendah yang sudah ada; dokumen periode aktif diberi label sementara. Excel mencantumkan organisasi, rentang periode dan pejabat sesuai snapshot, tanpa QR verifikasi.
 | BR-09 | PDF individu dari periode tertutup memiliki QR verifikasi. Rekam verifikasi diterbitkan sekali untuk setiap peserta dan periode, lalu dipakai ulang pada preview maupun unduhan berikutnya. |
 
 ## 15. Halaman minimum
@@ -312,7 +312,7 @@ Gamification, AI, notifikasi kompleks, integrasi eksternal, approval bertingkat,
 
 LKS Santri Karya mendigitalisasi alur: **input aktivitas harian → hitung capaian → nilai individu → rekap leader → rekap departemen → laporan capaian spiritual**. Fokus versi pertama adalah alur yang lebih mudah digunakan, terstruktur, dan tidak bergantung pada spreadsheet manual.
 
-PDF rekap periode tertutup pada semua cakupan memiliki QR bukti penerbitan dengan kode dan rekam khusus versi isi laporan. Halaman publik hanya menampilkan jenis rekap, periode, kode, dan waktu penerbitan; QR tidak membuktikan keutuhan isi atau tanda tangan elektronik. Rekap periode aktif tetap sementara tanpa QR.
+PDF rekap periode tertutup yang telah diterbitkan mempertahankan QR dan halaman verifikasinya. Excel rekap baru tidak menerbitkan QR. Halaman publik PDF lama hanya menampilkan jenis rekap, periode, kode, dan waktu penerbitan; QR tidak membuktikan keutuhan isi atau tanda tangan elektronik.
 
 Halaman QR rekap memberi tahu jika rekap dengan cakupan sama pernah diterbitkan sesudahnya; tidak menjamin data belum berubah sejak penerbitan. Rekam lama tanpa cakupan diberi status belum dapat dibandingkan. Waktu verifikasi individu dan rekap ditampilkan dalam WIB.
 # Penjelasan target pada rekap

@@ -233,6 +233,36 @@ async function previewPdf(link) {
 
 pdfPreviewDialog.addEventListener('close', clearPdfPreview);
 
+async function previewSpreadsheet(link) {
+  if (link.dataset.exporting === 'true') return;
+  link.dataset.exporting = 'true';
+  link.setAttribute('aria-busy', 'true');
+  const originalText = link.textContent;
+  link.textContent = 'Menyiapkan preview…';
+  try {
+    const response = await fetch(link.href, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (!response.ok) throw new Error(await apiError(response));
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error(response.redirected ? 'Sesi Anda telah berakhir. Silakan masuk kembali.' : 'Preview Excel belum dapat dibuat. Coba lagi.');
+    }
+    const { data } = await response.json();
+    const bytes = Uint8Array.from(atob(data.xlsx), (character) => character.charCodeAt(0));
+    clearPdfPreview();
+    pdfPreviewObjectUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    pdfPreviewFilename = data.filename;
+    const rows = data.rows.map((row) => `<tr>${row.map((cell) => row[0] === 'Nama' ? `<th scope="col">${escapeHtml(cell ?? '—')}</th>` : `<td>${escapeHtml(cell ?? '—')}</td>`).join('')}</tr>`).join('');
+    pdfPreviewDialogContent.innerHTML = `<section class="pdf-preview"><div class="admin-modal-heading"><div><h2 id="pdf-preview-dialog-title">Preview Excel Rekap</h2><p>${escapeHtml(data.filename)}</p></div><button class="text-button" type="button" data-close-pdf-preview>Tutup</button></div><div class="spreadsheet-preview-frame" role="region" tabindex="0" aria-label="Tabel preview Excel"><table><tbody>${rows}</tbody></table></div><div class="admin-modal-actions"><button class="text-button" type="button" data-close-pdf-preview>Batal</button><button class="primary-button" type="button" data-download-spreadsheet-preview>Unduh Excel</button></div></section>`;
+    pdfPreviewDialog.showModal();
+    pdfPreviewDialog.querySelector('[data-close-pdf-preview]')?.focus();
+  } catch (error) {
+    showToast(error.message || 'Excel belum dapat dibuat. Coba lagi.', 'error');
+  } finally {
+    link.dataset.exporting = 'false';
+    link.textContent = originalText;
+    link.removeAttribute('aria-busy');
+  }
+}
+
 document.addEventListener('click', (event) => {
   const action = event.target.closest('[data-go]');
   if (action) {
@@ -1789,7 +1819,7 @@ function renderReportPdfControls(period, participants) {
   if (reportPdfState.type === 'leaders') query.set('sort', leaderReportSort);
   const noDepartment = reportPdfState.type === 'department' && !reportPdfState.department;
   const typeOptions = [['all', 'Seluruh organisasi'], ['department', 'Per departemen'], ['leaders', 'Seluruh Leader'], ['staff', 'Peringkat Staff Ikhwan dan Akhwat']];
-  return `<div class="report-pdf-controls"><label class="report-period-control">Jenis PDF<select data-report-pdf-type>${typeOptions.map(([id, name]) => `<option value="${id}"${reportPdfState.type === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label><label class="report-period-control report-pdf-department"${reportPdfState.type === 'department' ? '' : ' hidden'}>Departemen<select data-report-pdf-department>${reportPdfState.department ? '' : '<option value="" selected>Pilih departemen</option>'}${options.map(([id, name]) => `<option value="${escapeHtml(id)}"${reportPdfState.department === id ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}${query.size ? `?${escapeHtml(query.toString())}` : ''}" data-report-pdf-link data-export-pdf${noDepartment ? ' hidden' : ''}>Preview PDF Rekap</a><span data-report-pdf-empty${noDepartment ? '' : ' hidden'}>${options.length ? 'Pilih departemen untuk melanjutkan.' : 'Tidak ada departemen untuk periode ini.'}</span></div>`;
+  return `<div class="report-pdf-controls"><label class="report-period-control">Jenis rekap<select data-report-pdf-type>${typeOptions.map(([id, name]) => `<option value="${id}"${reportPdfState.type === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label><label class="report-period-control report-pdf-department"${reportPdfState.type === 'department' ? '' : ' hidden'}>Departemen<select data-report-pdf-department>${reportPdfState.department ? '' : '<option value="" selected>Pilih departemen</option>'}${options.map(([id, name]) => `<option value="${escapeHtml(id)}"${reportPdfState.department === id ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><a class="primary-button export-pdf-link" href="${apiBase}/admin/exports/periods/${encodeURIComponent(period.id)}/spreadsheet${query.size ? `?${escapeHtml(query.toString())}` : ''}" data-report-pdf-link data-export-spreadsheet${noDepartment ? ' hidden' : ''}>Preview Excel Rekap</a><span data-report-pdf-empty${noDepartment ? '' : ' hidden'}>${options.length ? 'Pilih departemen untuk melanjutkan.' : 'Tidak ada departemen untuk periode ini.'}</span></div>`;
 }
 
 function updateReportPdfControls(container) {
@@ -2456,6 +2486,23 @@ document.addEventListener('click', (event) => {
     recapMemberFocus = '';
     document.querySelector('.recap-focus-note')?.remove();
     filterRecapRows();
+    return;
+  }
+  const spreadsheetDownload = event.target.closest('[data-download-spreadsheet-preview]');
+  if (spreadsheetDownload) {
+    const download = document.createElement('a');
+    download.href = pdfPreviewObjectUrl;
+    download.download = pdfPreviewFilename;
+    download.hidden = true;
+    document.body.append(download);
+    download.click();
+    download.remove();
+    return;
+  }
+  const spreadsheetLink = event.target.closest('[data-export-spreadsheet]');
+  if (spreadsheetLink) {
+    event.preventDefault();
+    void previewSpreadsheet(spreadsheetLink);
     return;
   }
   const pdfPreviewDownload = event.target.closest('[data-download-pdf-preview]');

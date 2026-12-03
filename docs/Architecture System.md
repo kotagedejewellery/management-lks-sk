@@ -2,7 +2,7 @@
 
 ## 1. Ringkasan arsitektur
 
-Ekspor PDF rekap Admin memakai kalkulator dan snapshot periode yang sama dengan laporan; parameter cakupan memilih organisasi, departemen snapshot, Leader, atau peringkat Staff tanpa mengubah data periode.
+Rekap Excel Admin memakai kalkulator dan snapshot periode yang sama dengan laporan; parameter cakupan memilih organisasi Staff, departemen snapshot, Leader, atau peringkat Staff tanpa mengubah data periode. Preview dan workbook dihasilkan dari baris yang sama; penyimpanan verifikasi PDF lama tetap tersedia untuk dokumen yang sudah diterbitkan.
 
 Riwayat checklist pribadi memakai endpoint baca untuk periode tertutup yang memilih snapshot peserta berdasarkan akun terautentikasi; data aktivitas, jadwal, hari libur, dan dispensasi berasal dari snapshot periode dan hanya dikirim kepada pemiliknya.
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Lks\DashboardController;
 use App\Http\Controllers\Lks\DocumentSignatoryController;
 use App\Http\Controllers\Lks\DocumentVerificationController;
 use App\Http\Controllers\Lks\LksExportController;
+use App\Http\Controllers\Lks\PeriodSpreadsheetController;
 use App\Http\Controllers\Lks\MenstruationDispensationController;
 use App\Http\Controllers\Lks\PeriodController;
 use App\Http\Controllers\Lks\OrganizationController;
@@ -77,6 +78,7 @@ Route::middleware(['auth', 'active-user'])->group(function () {
             Route::delete('periods/{period}/participants/{participant}/menstruation-dispensations/{dispensation}', [MenstruationDispensationController::class, 'destroyForParticipant'])
                 ->name('participants.menstruation-dispensations.destroy');
             Route::get('exports/periods/{period}', [LksExportController::class, 'summary'])->name('exports.periods.summary');
+            Route::get('exports/periods/{period}/spreadsheet', PeriodSpreadsheetController::class)->name('exports.periods.spreadsheet');
             Route::get('exports/periods/{period}/participants/{participant}', [LksExportController::class, 'participant'])->name('exports.participants.show');
             Route::get('organization', [OrganizationController::class, 'index'])->name('organization.index');
             Route::get('document-signatories', [DocumentSignatoryController::class, 'index'])->name('document-signatories.index');

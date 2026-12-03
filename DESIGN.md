@@ -1,6 +1,6 @@
 # Dashboard reporting
 
-The Admin period report places its heading above one wrapping toolbar in task order: period, PDF type, department when applicable, and preview. Controls align on desktop and stack on narrow phones; the Leader compact-view action follows the PDF controls. Selecting a department report reveals a selector populated from that period's participant snapshots; the other report types are organization, Leader, and Staff rankings. The selected type and department survive report rerenders in the same period, and Leader PDFs follow the selected Leader sort. The existing preview interaction is retained, and an empty department list is explained without producing an unrelated PDF.
+The Admin period report places its heading above one wrapping toolbar in task order: period, report type, department when applicable, and preview. Controls align on desktop and stack on narrow phones; the Leader compact-view action follows the controls. Selecting a department report reveals a selector populated from that period's participant snapshots; the other report types are organization, Leader, and Staff rankings. The selected type and department survive report rerenders in the same period, and Leader reports follow the selected Leader sort, including groups without a personal score. The Excel preview presents the same report identity, rows and signatory information as the downloadable file; workbook columns adjust to content and long text wraps. An empty department list is explained without producing an unrelated report.
 
 The Santri deletion flow shows counts and warns that historical reports change before requesting the account email and a fixed reason category without personal details. A team Leader must first be replaced.
 
@@ -76,7 +76,7 @@ Every rekap period selector retains all periods available to its current role an
 
 Period detail groups its three completion thresholds under one **Ambang tuntas** block. On phones, the block spans a full grid row and the recording controls may wrap rather than overflow. The reversible recording action is a distinct secondary control, while **Tutup periode** remains visually separated as the irreversible action.
 
-Closed-period recap PDFs show the same issuance QR beside both officials, together with the verification code; active-period PDFs explain that verification becomes available after closure. Public recap verification identifies the report and period without personal scores and states that the QR does not prove document integrity.
+Previously issued closed-period recap PDFs retain their verification page and issuance QR. Excel recap previews and downloads do not create or display a QR. Public recap verification identifies the report and period without personal scores and states that the QR does not prove document integrity.
 
 Public recap verification distinguishes later issuance in the same report scope from records whose scope is unknown and does not claim that the latest issuance reflects current data. Verification times use Asia/Jakarta.
 # Rincian target capaian

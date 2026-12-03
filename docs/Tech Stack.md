@@ -57,6 +57,7 @@ Laravel menyediakan starter kit resmi untuk autentikasi. Aplikasi ini memakai UI
 | Otorisasi | Laravel Policies dan middleware peran | Policy menentukan kepemilikan LKS dan cakupan leader. |
 | Validasi form | Laravel Form Request + validasi browser | Validasi server-side adalah sumber kebenaran. |
 | Perhitungan nilai | `LksScoreCalculator` | Service PHP murni yang mudah diuji; menerapkan prorata peserta, kategori snapshot Magang/Reguler, serta dispensasi menstruasi dari snapshot aktivitas. |
+| Rekap Excel | `PeriodSpreadsheetController` dan `LksSpreadsheetWriter` | Baris preview dan workbook XLSX dibentuk dari snapshot dan skor yang sama; ZIP dibuat memakai ekstensi PHP yang sudah ada. |
 | Tabel dan filter | JavaScript vanilla + pagination Laravel | Filter periode, gender, leader, dan departemen sesuai peran; rekap organisasi Admin memakai rentang tanggal akhir periode yang divalidasi server, pencarian lokal nama/departemen, dan matriks snapshot tahunan yang dapat digeser horizontal. |
 | Grafik | CSS/HTML | Data grafik berasal dari endpoint/controller internal yang sudah terotorisasi. |
 | Audit | Model `AuditLog` | Simpan event penting, bukan semua page view. |
@@ -91,7 +92,7 @@ Tidak dipakai pada versi pertama: microservices, GraphQL, message broker, Redis 
 | Rekap | Feature test pada filter gender, leader, departemen, serta snapshot historis. |
 | UI kritis | Browser/manual smoke test checklist di mobile dan desktop. |
 
-Uji endpoint riwayat checklist pribadi dan PDF rekap terpilih dari root repositori dengan `bash scripts/test-personal-history.sh`. Script memerlukan Docker serta image lokal `lks-santri-karya-app:latest` dan `postgres:18-alpine`. Database PostgreSQL dan storage uji bersifat sementara, source backend dipasang baca-saja, dan tidak menggunakan database Compose yang ada. Script menandai migrasi lama `2026_10_15_000002_remove_legacy_signature_uploads` sebagai dilewati pada database uji baru karena migrasi tersebut menghapus file; skema uji karena itu tidak memverifikasi migrasi tersebut. Test menggunakan transaksi dan tidak menjalankan reset database.
+Uji endpoint riwayat checklist pribadi, PDF, dan Excel rekap terpilih dari root repositori dengan `bash scripts/test-personal-history.sh`. Script memerlukan Docker serta image lokal `lks-santri-karya-app:latest` dan `postgres:18-alpine`. Database PostgreSQL dan storage uji bersifat sementara, source backend dipasang baca-saja, dan tidak menggunakan database Compose yang ada. Script menandai migrasi lama `2026_10_15_000002_remove_legacy_signature_uploads` sebagai dilewati pada database uji baru karena migrasi tersebut menghapus file; skema uji karena itu tidak memverifikasi migrasi tersebut. Test menggunakan transaksi dan tidak menjalankan reset database.
 
 ## 5. Lingkungan lokal
 

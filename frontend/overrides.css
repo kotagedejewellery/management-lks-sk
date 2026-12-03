@@ -105,6 +105,9 @@ body.is-booting .page-progress { inset: 0; }
 .pdf-preview { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0; max-height: calc(100dvh - 48px); padding: 28px; }
 .pdf-preview-frame { min-height: 0; margin-top: 20px; border: 1px solid var(--line-dark, #c5d0c8); border-radius: 10px; overflow: hidden; background: #f0f3ef; }
 .pdf-preview-frame iframe { display: block; width: 100%; height: min(68dvh, 760px); border: 0; background: #f0f3ef; }
+.spreadsheet-preview-frame { min-height: 0; overflow: auto; max-height: min(68dvh, 760px); margin-top: 20px; border: 1px solid var(--line-dark, #c5d0c8); }
+.spreadsheet-preview-frame table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 13px; }
+.spreadsheet-preview-frame td, .spreadsheet-preview-frame th { padding: 8px 10px; border: 1px solid var(--line-dark, #c5d0c8); white-space: nowrap; text-align: left; }
 .pdf-preview-note { margin: 12px 0 0; color: var(--ink-soft, #53645a); font-size: 12px; line-height: 1.5; }
 .pdf-preview .admin-modal-actions { margin-top: 20px; }
 .admin-modal-form { display: grid; gap: 24px; padding: 28px; }
